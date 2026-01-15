@@ -1,4 +1,4 @@
-<style>
+
     :root {
       --primary-color: #000000;
       --secondary-color: #ffffff;
@@ -1686,4 +1686,4 @@
 .dashboard-action-btn.active-star:hover {
   background: rgba(245, 158, 11, 0.2) !important;
 }
-  </style>
+ 
