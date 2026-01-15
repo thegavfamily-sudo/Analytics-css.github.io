@@ -1,0 +1,4044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glass Analytics Dashboard</title>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Sortable.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Flatpickr для выбора даты -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  
+<?= HtmlService.createHtmlOutputFromFile('Styles').getContent(); ?>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <i class="fas fa-chart-network"></i>
+      </div>
+      <div class="logo-text">Glass Analytics</div>
+    </div>
+    
+    <!-- Left Controls: Manage Pages -->
+    <div class="header-left-controls">
+      <div class="btn-group">
+        <button class="btn btn-outline" onclick="showPageManagementModal()">
+          <i class="fas fa-layer-group"></i> Manage Pages
+        </button>
+      </div>
+    </div>
+    
+    <!-- Time Filter -->
+    <div class="time-filter" id="timeFilter">
+      <button class="time-filter-btn" onclick="applyTimeFilter('1d')">
+        <i class="fas fa-calendar-day"></i> 1 Day
+      </button>
+      <button class="time-filter-btn" onclick="applyTimeFilter('7d')">
+        <i class="fas fa-calendar-week"></i> 7 Days
+      </button>
+      <button class="time-filter-btn" onclick="applyTimeFilter('1m')">
+        <i class="fas fa-calendar-alt"></i> Month
+      </button>
+      <div class="custom-date-range">
+        <input type="date" class="date-input" id="dateFrom" placeholder="From">
+        <input type="date" class="date-input" id="dateTo" placeholder="To">
+        <button class="time-filter-btn" onclick="applyCustomDateRange()">
+          <i class="fas fa-calendar-check"></i> Apply
+        </button>
+      </div>
+      <button class="time-filter-btn" onclick="clearTimeFilter()" style="border-color: #ef4444; color: #ef4444;">
+        <i class="fas fa-times"></i> Clear
+      </button>
+    </div>
+    
+    <!-- Right Controls: Dashboard Management -->
+    <div class="header-controls">
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="showAddChartModal()">
+          <i class="fas fa-plus"></i> Add Chart
+        </button>
+        <button class="btn btn-outline" onclick="saveDashboard()" title="Save Dashboard">
+          <i class="fas fa-save"></i> Save
+        </button>
+        <button class="btn btn-outline" onclick="showDashboardManagementModal()" title="Manage Dashboards">
+          <i class="fas fa-th-large"></i> Dashboards
+        </button>
+      </div>
+    </div>
+    
+    <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileMenu()">
+      <i class="fas fa-bars"></i>
+    </button>
+  </div>
+  
+  <!-- Mobile Page Tab -->
+  <div class="page-tab-mobile" id="pageTabMobile">
+    <span>Dashboard</span>
+    <i class="fas fa-chevron-down"></i>
+  </div>
+  
+  <!-- Resize overlay for mobile -->
+  <div class="resize-overlay" id="resizeOverlay"></div>
+  
+  <!-- Main Container -->
+  <div class="container">
+    <!-- Dashboard Pages Container -->
+    <div class="dashboard-pages" id="dashboardPages">
+      <!-- Pages will be dynamically added here -->
+    </div>
+    
+    <!-- Settings Panel -->
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-header">
+        <h3><i class="fas fa-sliders-h"></i> Chart Settings</h3>
+        <p style="color: var(--text-secondary); margin-top: 8px; font-size: 14px;">
+          Configure chart appearance and data source
+        </p>
+      </div>
+      
+      <!-- Tabs -->
+      <div class="settings-tabs">
+        <button class="tab active" onclick="switchTab('appearance')">Appearance</button>
+        <button class="tab" onclick="switchTab('data')">Data</button>
+        <button class="tab" onclick="switchTab('filters')">Filters</button>
+      </div>
+      
+      <!-- Appearance & Advanced Settings (Combined) -->
+      <div id="appearanceSettings" class="settings-content">
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-heading"></i> Chart Title</label>
+          <input type="text" class="form-control" id="settingTitle" placeholder="Enter chart title">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-chart-line"></i> Chart Type</label>
+          <div class="chart-types">
+            <div class="chart-type active" onclick="selectChartType('pie')">
+              <i class="fas fa-chart-pie"></i>
+              <div>Pie Chart</div>
+            </div>
+            <div class="chart-type" onclick="selectChartType('doughnut')">
+              <i class="fas fa-chart-pie"></i>
+              <div>Doughnut</div>
+            </div>
+            <div class="chart-type" onclick="selectChartType('radar')">
+              <i class="fas fa-chart-radar"></i>
+              <div>Radar Chart</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-sliders-h"></i> Chart Options</label>
+          <div class="checkbox-group">
+            <input type="checkbox" class="checkbox" id="settingShowGrid" checked>
+            <label>Show Grid Lines</label>
+          </div>
+          <div class="checkbox-group">
+            <input type="checkbox" class="checkbox" id="settingShowLegend" checked>
+            <label>Show Legend</label>
+          </div>
+          <div class="checkbox-group">
+            <input type="checkbox" class="checkbox" id="settingShowLabels">
+            <label>Show Data Labels</label>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-wave-square"></i> Animation Speed
+            <span id="animationSpeedValue" style="color: var(--text-tertiary); font-weight: normal; margin-left: auto;">1000ms</span>
+          </label>
+          <div class="range-container">
+            <div class="range-label">
+              <span>Slow</span>
+              <span>Fast</span>
+            </div>
+            <input type="range" class="range-slider" id="settingAnimationSpeed" min="100" max="3000" value="1000" step="100">
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-circle"></i> Point Style</label>
+          <select class="form-control" id="settingPointStyle">
+            <option value="circle">Circle</option>
+            <option value="rect">Square</option>
+            <option value="triangle">Triangle</option>
+            <option value="star">Star</option>
+            <option value="cross">Cross</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-opacity"></i> Fill Opacity
+            <span id="opacityValue" style="color: var(--text-tertiary); font-weight: normal; margin-left: auto;">20%</span>
+          </label>
+          <div class="range-container">
+            <div class="range-label">
+              <span>0%</span>
+              <span>100%</span>
+            </div>
+            <input type="range" class="range-slider" id="settingOpacity" min="0" max="100" value="20">
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-font"></i> Font Size</label>
+          <select class="form-control" id="settingFontSize">
+            <option value="12">Small</option>
+            <option value="14" selected>Medium</option>
+            <option value="16">Large</option>
+            <option value="18">Extra Large</option>
+          </select>
+        </div>
+        
+        <div class="checkbox-group" style="margin-top: 20px;">
+          <input type="checkbox" class="checkbox" id="settingGradientFill">
+          <label>Enable Gradient Fill</label>
+        </div>
+        
+        <div class="checkbox-group">
+          <input type="checkbox" class="checkbox" id="settingResponsive" checked>
+          <label>Responsive Design</label>
+        </div>
+        
+        <button class="btn btn-primary" onclick="applyChartSettings()" style="width: 100%; margin-top: 20px;">
+          <i class="fas fa-check"></i> Apply Changes
+        </button>
+      </div>
+      
+      <!-- Data Settings -->
+      <div id="dataSettings" class="settings-content" style="display: none;">
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-link"></i> Google Sheet URL</label>
+          <input type="text" class="form-control" id="settingSheetUrl" 
+                 placeholder="https://docs.google.com/spreadsheets/d/...">
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-file-excel"></i> Sheet Name</label>
+            <input type="text" class="form-control" id="settingSheetName" value="Sheet1">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-table"></i> Data Range</label>
+            <input type="text" class="form-control" id="settingDataRange" placeholder="A1:D100">
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-font"></i> Labels Column</label>
+              <input type="text" class="form-control" id="settingLabelsColumn" placeholder="A or Column 1">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-chart-bar"></i> Data Columns</label>
+              <input type="text" class="form-control" id="settingDataColumns" placeholder="B,C,D or 2,3,4">
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-sync-alt"></i> Auto Refresh</label>
+          <div class="form-row">
+            <div class="form-group">
+              <input type="number" class="form-control" id="settingRefreshValue" min="0" value="0" placeholder="Minutes">
+            </div>
+            <div class="form-group">
+              <select class="form-control" id="settingRefreshUnit">
+                <option value="60000" selected>Minutes</option>
+                <option value="3600000">Hours</option>
+                <option value="86400000">Days</option>
+              </select>
+            </div>
+          </div>
+          <small style="color: var(--text-tertiary); display: block; margin-top: 8px;">
+            Set to 0 for manual refresh only
+          </small>
+        </div>
+        
+        <div class="form-group" style="margin-top: 24px;">
+          <div class="form-row">
+            <button class="btn btn-primary" onclick="refreshChartData()" style="flex: 1;">
+              <i class="fas fa-redo"></i> Refresh Data
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Filters Settings (Includes Conditional Formatting) -->
+      <div id="filtersSettings" class="settings-content" style="display: none;">
+        <div class="chart-filters-section">
+          <h4 style="color: var(--text-primary); margin-bottom: 16px; font-size: 15px;">
+            <i class="fas fa-filter"></i> Chart Data Filters
+          </h4>
+          
+          <div class="chart-filters-grid">
+            <div class="chart-filter-option" onclick="selectChartFilter('date')">
+              <i class="fas fa-calendar-alt"></i>
+              <div>Date Filter</div>
+            </div>
+            <div class="chart-filter-option" onclick="selectChartFilter('value')">
+              <i class="fas fa-sort-numeric-down"></i>
+              <div>Value Filter</div>
+            </div>
+            <div class="chart-filter-option" onclick="selectChartFilter('text')">
+              <i class="fas fa-search"></i>
+              <div>Text Filter</div>
+            </div>
+            <div class="chart-filter-option" onclick="selectChartFilter('aggregation')">
+              <i class="fas fa-calculator"></i>
+              <div>Aggregation</div>
+            </div>
+          </div>
+        </div>
+        
+        <div id="filterContent" style="margin-top: 24px;">
+          <!-- Filter content will be loaded here -->
+        </div>
+        
+        <!-- Conditional Formatting Section (Moved to Filters Tab) -->
+        <div class="conditional-formatting-section" style="margin-top: 32px;">
+          <h4 style="color: var(--text-primary); margin-bottom: 16px; font-size: 15px;">
+            <i class="fas fa-magic"></i> Conditional Formatting
+          </h4>
+          
+          <div class="conditional-formatting-container" id="conditionalFormattingContainer">
+            <!-- Conditional formatting rules will be added here -->
+          </div>
+          
+          <div class="form-group" style="margin-top: 16px;">
+            <button class="btn btn-outline" onclick="addConditionalFormat()" style="width: 100%;">
+              <i class="fas fa-plus"></i> Add Conditional Format
+            </button>
+          </div>
+        </div>
+        
+        <div class="form-group" style="margin-top: 24px;">
+          <div class="form-row">
+            <button class="btn btn-primary" onclick="applyChartFilter()" style="flex: 1;">
+              <i class="fas fa-check"></i> Apply Filter
+            </button>
+            <button class="btn btn-outline" onclick="clearChartFilter()" style="flex: 1;">
+              <i class="fas fa-times"></i> Clear Filter
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Fullscreen Overlay -->
+  <div class="fullscreen-overlay" id="fullscreenOverlay"></div>
+  
+  <!-- Add Chart Modal -->
+  <div class="modal-overlay" id="addChartModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3><i class="fas fa-chart-bar"></i> Add New Chart</h3>
+        <button class="icon-btn" onclick="hideModal('addChartModal')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Chart Title</label>
+        <input type="text" class="form-control" id="chartTitle" value="Sales Dashboard" placeholder="Enter chart title">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Chart Type</label>
+        <select class="form-control" id="chartType">
+          <option value="pie">Pie Chart</option>
+          <option value="doughnut">Doughnut Chart</option>
+          <option value="radar">Radar Chart</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Google Sheet URL (Required)</label>
+        <input type="text" class="form-control" id="sheetUrl" 
+               placeholder="https://docs.google.com/spreadsheets/d/..." required>
+        <small style="color: var(--text-secondary); display: block; margin-top: 8px;">
+          Paste the full URL of your Google Sheet
+        </small>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Sheet Name</label>
+          <input type="text" class="form-control" id="sheetName" value="Sheet1">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Data Range</label>
+          <input type="text" class="form-control" id="dataRange" placeholder="A1:D100">
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Labels Column</label>
+        <input type="text" class="form-control" id="labelsColumn" placeholder="A or Column 1">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Data Columns</label>
+        <input type="text" class="form-control" id="dataColumns" placeholder="B,C,D or 2,3,4">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Auto Refresh (minutes, 0 for manual)</label>
+        <input type="number" class="form-control" id="autoRefresh" value="0" min="0" step="1">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Select Page</label>
+        <select class="form-control" id="chartPage">
+          <!-- Pages will be dynamically added -->
+        </select>
+      </div>
+      
+      <div class="form-row" style="margin-top: 24px;">
+        <button class="btn btn-primary" onclick="addChart()" style="flex: 1;">
+          <i class="fas fa-check"></i> Create Chart
+        </button>
+        <button class="btn btn-outline" onclick="hideModal('addChartModal')" style="flex: 1;">
+          <i class="fas fa-times"></i> Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Page Management Modal -->
+  <div class="modal-overlay" id="pageManagementModal">
+    <div class="modal page-management">
+      <div class="modal-header">
+        <h3><i class="fas fa-layer-group"></i> Manage Pages</h3>
+        <button class="icon-btn" onclick="hideModal('pageManagementModal')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Add New Page</label>
+        <div class="form-row">
+          <div class="form-group">
+            <input type="text" class="form-control" id="newPageName" placeholder="Page name">
+          </div>
+          <button class="btn btn-primary" onclick="addNewPage()" style="width: 80px;">
+            <i class="fas fa-plus"></i> Add
+          </button>
+        </div>
+      </div>
+      
+      <div class="page-list" id="pageList">
+        <!-- Pages will be dynamically listed here -->
+      </div>
+      
+      <div class="form-row" style="margin-top: 24px;">
+        <button class="btn btn-outline" onclick="hideModal('pageManagementModal')" style="flex: 1;">
+          <i class="fas fa-times"></i> Close
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Dashboard Management Modal -->
+  <div class="modal-overlay" id="dashboardManagementModal">
+    <div class="modal dashboard-management-modal">
+      <div class="modal-header">
+        <h3><i class="fas fa-th-large"></i> Dashboard Management</h3>
+        <button class="icon-btn" onclick="hideModal('dashboardManagementModal')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <!-- Storage Info -->
+      <div class="storage-info" id="storageInfo">
+        <div class="loading">
+          <div class="spinner"></div>
+        </div>
+      </div>
+      
+      <!-- Save Current Dashboard -->
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-save"></i> Save Current Dashboard</label>
+        <div class="form-row">
+          <div class="form-group" style="flex: 1;">
+            <input type="text" class="form-control" id="dashboardName" placeholder="Dashboard name">
+          </div>
+          <button class="btn btn-primary" onclick="saveDashboardAs()" style="width: 100px;">
+            <i class="fas fa-save"></i> Save
+          </button>
+          <button class="btn btn-outline" onclick="saveDashboardCopy()" style="width: 120px;">
+            <i class="fas fa-copy"></i> Save As
+          </button>
+        </div>
+      </div>
+      
+      <!-- Saved Dashboards List -->
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-list"></i> Saved Dashboards</label>
+        <div class="dashboard-list" id="dashboardList">
+          <div class="loading">
+            <div class="spinner"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Actions -->
+      <div class="form-row" style="margin-top: 20px; gap: 10px;">
+        <button class="btn btn-outline backup-btn" onclick="createBackup()" style="flex: 1;">
+          <i class="fas fa-shield-alt"></i> Backup
+        </button>
+        <button class="btn btn-outline" onclick="exportDashboardJSON()" style="flex: 1;">
+          <i class="fas fa-download"></i> Export
+        </button>
+        <button class="btn btn-outline" onclick="showImportModal()" style="flex: 1;">
+          <i class="fas fa-upload"></i> Import
+        </button>
+      </div>
+      
+      <div class="form-row" style="margin-top: 10px;">
+        <button class="btn btn-outline" onclick="hideModal('dashboardManagementModal')" style="flex: 1;">
+          <i class="fas fa-times"></i> Close
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Import Dashboard Modal -->
+  <div class="modal-overlay" id="importModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3><i class="fas fa-upload"></i> Import Dashboard</h3>
+        <button class="icon-btn" onclick="hideModal('importModal')">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Import from JSON</label>
+        <textarea class="json-textarea" id="importJSON" placeholder='Paste dashboard JSON configuration here...'></textarea>
+        <small style="color: var(--text-tertiary); display: block; margin-top: 8px;">
+          Paste the exported dashboard JSON configuration
+        </small>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Dashboard Name</label>
+        <input type="text" class="form-control" id="importDashboardName" placeholder="Imported Dashboard">
+      </div>
+      
+      <div class="form-row" style="margin-top: 24px;">
+        <button class="btn btn-primary" onclick="importDashboard()" style="flex: 1;">
+          <i class="fas fa-upload"></i> Import
+        </button>
+        <button class="btn btn-outline" onclick="hideModal('importModal')" style="flex: 1;">
+          <i class="fas fa-times"></i> Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ====================
+let charts = {};
+let currentChartId = null;
+let autoRefreshTimers = {};
+let chartFilters = {};
+let conditionalFormats = {};
+
+let pages = [];
+let currentPageId = null;
+
+let isDragging = false;
+let isResizing = false;
+let dragData = null;
+let resizeData = null;
+let touchStartTime = 0;
+let longPressTimeout = null;
+
+let isMobileMenuOpen = false;
+let isTimeFilterOpen = false;
+let isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+let chartPositions = {};
+let lastWindowWidth = window.innerWidth;
+let isMobileView = window.innerWidth <= 768;
+
+const colorPalette = [
+  '#667eea', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+  '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1'
+];
+
+let globalTimeFilter = null;
+
+// Dashboard storage variables
+let currentDashboardId = null;
+let currentDashboardName = 'Default Dashboard';
+let lastSaveTime = 0;
+const AUTO_SAVE_INTERVAL = 30000; // 30 seconds
+
+// ==================== ИНИЦИАЛИЗАЦИЯ ====================
+
+function initChartJSDefaults() {
+  if (typeof Chart !== 'undefined' && Chart.defaults) {
+    console.log('Setting Chart.js defaults...');
+    Chart.defaults.color = '#000000';
+    Chart.defaults.borderColor = 'rgba(0, 0, 0, 0.1)';
+    
+    // Проверяем существование свойств перед установкой
+    if (Chart.defaults.plugins && Chart.defaults.plugins.legend) {
+      Chart.defaults.plugins.legend.labels = Chart.defaults.plugins.legend.labels || {};
+      Chart.defaults.plugins.legend.labels.color = '#000000';
+    }
+    
+    if (Chart.defaults.scales) {
+      Chart.defaults.scales.grid = Chart.defaults.scales.grid || {};
+      Chart.defaults.scales.grid.color = 'rgba(0, 0, 0, 0.1)';
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  console.log('=== Glass Analytics Dashboard INITIALIZATION ===');
+  
+  // Инициализация Chart.js с задержкой для гарантии загрузки
+  function initializeApp() {
+    console.log('Initializing application...');
+    
+    if (typeof Chart === 'undefined') {
+      console.error('Chart.js NOT loaded!');
+      showNotification('Chart.js not loaded. Please refresh page.', 'error');
+      return;
+    }
+    
+    console.log('Chart.js loaded successfully');
+    
+    // Устанавливаем дефолтные значения для Chart.js
+    initChartJSDefaults();
+    
+    detectTouchDevice();
+    initEventListeners();
+    initPages();
+    
+    // Загружаем последний активный дашборд
+    console.log('Calling loadLastActiveDashboard...');
+    loadLastActiveDashboard();
+    
+    // Запускаем автосохранение
+    startAutoSave();
+    
+    window.addEventListener('beforeunload', function() {
+      saveDashboard();
+    });
+  }
+  
+  // Проверяем, загружен ли Chart.js
+  if (typeof Chart !== 'undefined') {
+    initializeApp();
+  } else {
+    // Ждем загрузки Chart.js
+    const checkInterval = setInterval(function() {
+      if (typeof Chart !== 'undefined') {
+        clearInterval(checkInterval);
+        setTimeout(initializeApp, 100);
+      }
+    }, 100);
+    
+    // Таймаут на случай, если Chart.js не загрузится
+    setTimeout(function() {
+      if (typeof Chart === 'undefined') {
+        clearInterval(checkInterval);
+        console.error('Chart.js failed to load after timeout');
+        showNotification('Failed to load Chart.js. Please check your internet connection.', 'error');
+        
+        // Загружаем без графиков
+        detectTouchDevice();
+        initEventListeners();
+        initPages();
+        loadLastActiveDashboard();
+      }
+    }, 5000);
+  }
+});
+
+function loadLastActiveDashboard() {
+  console.log('=== Loading last active dashboard ===');
+  
+  // Показываем загрузку
+  showLoading();
+  
+  try {
+    // Загружаем активный дашборд
+    google.script.run
+      .withSuccessHandler(function(result) {
+        console.log('Dashboard load result:', result);
+        
+        if (result && result.success && result.config) {
+          // Очищаем текущий дашборд
+          clearCurrentDashboard();
+          
+          // Устанавливаем новые значения
+          currentDashboardId = result.dashboardId;
+          currentDashboardName = result.dashboardName;
+          
+          // Обновляем поле ввода
+          const nameInput = document.getElementById('dashboardName');
+          if (nameInput) {
+            nameInput.value = currentDashboardName;
+          }
+          
+          // Загружаем новый дашборд
+          initDashboardFromConfig(result.config);
+          
+          console.log(`Dashboard auto-loaded: ${result.dashboardName}`);
+        } else {
+          console.log('No active dashboard found, creating default');
+          initDefaultDashboard();
+        }
+        hideLoading();
+      })
+      .withFailureHandler(function(error) {
+        console.error('Error loading dashboard:', error);
+        console.log('Creating default dashboard due to error');
+        initDefaultDashboard();
+        hideLoading();
+      })
+      .loadLastActiveDashboard();
+      
+  } catch (error) {
+    console.error('Error in loadLastActiveDashboard:', error);
+    initDefaultDashboard();
+    hideLoading();
+  }
+}
+
+// Загрузить конкретный дашборд (с подтверждением или без)
+function loadSpecificDashboard(dashboardId, showConfirmation = true) {
+  console.log('Loading specific dashboard:', dashboardId, 'showConfirmation:', showConfirmation);
+  
+  // Если это тот же дашборд и мы его уже загружаем, пропускаем
+  if (dashboardId === currentDashboardId && Object.keys(charts).length > 0) {
+    console.log('Dashboard already loaded');
+    hideLoading();
+    return;
+  }
+  
+  if (showConfirmation) {
+    if (!confirm('Load this dashboard? Current unsaved changes will be lost.')) {
+      return;
+    }
+  }
+  
+  // Сохраняем ID дашборда в localStorage
+  localStorage.setItem('lastDashboardId', dashboardId);
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      console.log('Dashboard load result:', result);
+      
+      if (result && result.success && result.config) {
+        // Очищаем текущий дашборд
+        clearCurrentDashboard();
+        
+        // Устанавливаем новые значения
+        currentDashboardId = result.dashboardId;
+        currentDashboardName = result.dashboardName;
+        
+        // Обновляем поле ввода
+        const nameInput = document.getElementById('dashboardName');
+        if (nameInput) {
+          nameInput.value = currentDashboardName;
+        }
+        
+        // Загружаем новый дашборд
+        initDashboardFromConfig(result.config);
+        
+        if (showConfirmation) {
+          hideModal('dashboardManagementModal');
+          showNotification(`Dashboard loaded: ${result.dashboardName}`, 'success');
+        } else {
+          console.log(`Dashboard auto-loaded: ${result.dashboardName}`);
+        }
+      } else {
+        console.error('Failed to load dashboard:', result);
+        showNotification('Failed to load dashboard', 'error');
+        initDefaultDashboard();
+      }
+      hideLoading();
+    })
+    .withFailureHandler(function(error) {
+      console.error('Error loading dashboard:', error);
+      showNotification('Error loading: ' + error.message, 'error');
+      initDefaultDashboard();
+      hideLoading();
+    })
+    .loadDashboardConfig(dashboardId);
+}
+
+function saveDashboard() {
+  console.log('=== SAVE DASHBOARD STARTED ===');
+  
+  // Проверяем данные перед сохранением
+  if (!validateDashboardData()) {
+    showNotification('Cannot save: invalid dashboard data', 'error');
+    return;
+  }
+  
+  if (pages.length === 0) {
+    showNotification('No content to save', 'warning');
+    return;
+  }
+  
+  console.log('Saving dashboard... Current charts:', Object.keys(charts).length);
+  
+  // Собираем все графики с их текущим состоянием
+  const allCharts = [];
+  
+  // Перебираем все страницы и их графики
+  pages.forEach(page => {
+    console.log(`Processing page: ${page.name}, charts: ${page.charts?.length || 0}`);
+    
+    if (page.charts && Array.isArray(page.charts)) {
+      page.charts.forEach(chartId => {
+        const chart = charts[chartId];
+        if (chart) {
+          console.log(`  Processing chart ${chartId}: ${chart.title}`);
+          
+          // Собираем данные графика
+          const chartData = {
+            id: chartId,
+            title: chart.title || 'Untitled Chart',
+            type: chart.type || 'pie',
+            pageId: chart.pageId || page.id,
+            position: chartPositions[chartId] || {
+              width: '400px',
+              height: '400px',
+              left: '20px',
+              top: '20px'
+            }
+          };
+          
+          // Добавляем источник данных если есть
+          if (chart.dataSource) {
+            chartData.dataSource = {
+              url: chart.dataSource.url || '',
+              sheet: chart.dataSource.sheet || 'Sheet1',
+              range: chart.dataSource.range || '',
+              spreadsheetId: chart.dataSource.spreadsheetId || '',
+              labelsColumn: chart.dataSource.labelsColumn || '',
+              dataColumns: chart.dataSource.dataColumns || '',
+              autoRefresh: chart.dataSource.autoRefresh || 0
+            };
+          }
+          
+          // Добавляем настройки если есть
+          if (chart.settings) {
+            chartData.settings = {
+              showGrid: chart.settings.showGrid !== false,
+              showLegend: chart.settings.showLegend !== false,
+              animationSpeed: chart.settings.animationSpeed || 1000,
+              pointStyle: chart.settings.pointStyle || 'circle',
+              opacity: chart.settings.opacity || 20,
+              fontSize: chart.settings.fontSize || 14,
+              gradientFill: chart.settings.gradientFill === true,
+              responsive: chart.settings.responsive !== false
+            };
+          }
+          
+          // Добавляем фильтры если есть
+          if (chart.filters) {
+            chartData.filters = chart.filters;
+          }
+          
+          // Добавляем метаданные если есть
+          if (chart.metadata) {
+            chartData.metadata = {
+              rows: chart.metadata.rows,
+              columns: chart.metadata.columns,
+              sheetName: chart.metadata.sheetName,
+              range: chart.metadata.range,
+              lastUpdated: chart.metadata.lastUpdated
+            };
+          }
+          
+          allCharts.push(chartData);
+          console.log(`  Chart ${chartId} added to save list`);
+        } else {
+          console.warn(`Chart ${chartId} not found in charts object`);
+        }
+      });
+    }
+  });
+  
+  console.log(`Total charts to save: ${allCharts.length}`);
+  
+  // Создаем конфигурацию дашборда
+  const config = {
+    dashboardId: currentDashboardId || generateDashboardId(),
+    dashboardName: currentDashboardName,
+    pages: pages.map(page => ({
+      id: page.id,
+      name: page.name,
+      active: page.id === currentPageId,
+      charts: page.charts || []
+    })),
+    allCharts: allCharts,
+    theme: 'glass',
+    currentPageId: currentPageId,
+    globalTimeFilter: globalTimeFilter,
+    lastSaved: new Date().toISOString(),
+    version: '2.0'
+  };
+  
+  console.log('Saving config with', allCharts.length, 'charts');
+  
+  try {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (result && result.success) {
+          currentDashboardId = result.dashboardId;
+          currentDashboardName = result.dashboardName;
+          
+          // Обновляем поле ввода
+          const nameInput = document.getElementById('dashboardName');
+          if (nameInput) {
+            nameInput.value = currentDashboardName;
+          }
+          
+          lastSaveTime = Date.now();
+          console.log('Dashboard saved successfully:', result);
+          
+          // Обновляем список дашбордов если открыто модальное окно
+          if (document.getElementById('dashboardManagementModal')?.classList.contains('active')) {
+            loadDashboardList();
+          }
+          
+          showNotification(`Dashboard saved: ${allCharts.length} charts`, 'success');
+        } else {
+          console.error('Failed to save dashboard:', result);
+          showNotification('Failed to save: ' + (result.message || 'Unknown error'), 'error');
+        }
+      })
+      .withFailureHandler(function(error) {
+        console.error('Error saving dashboard:', error);
+        showNotification('Error saving: ' + error.message, 'error');
+      })
+      .saveDashboardConfig(config, currentDashboardName);
+  } catch (error) {
+    console.error('Error in saveDashboard:', error);
+    showNotification('Error: ' + error.message, 'error');
+  }
+}
+
+// Функция для проверки данных перед сохранением
+function validateDashboardData() {
+  console.log('=== VALIDATING DASHBOARD DATA ===');
+  
+  if (pages.length === 0) {
+    console.error('No pages found');
+    return false;
+  }
+  
+  const currentPage = pages.find(p => p.id === currentPageId);
+  if (!currentPage) {
+    console.error('No current page found');
+    return false;
+  }
+  
+  const chartCount = Object.keys(charts).length;
+  console.log(`Total charts: ${chartCount}`);
+  
+  return true;
+}
+
+// Сохранить дашборд под другим именем
+function saveDashboardAs() {
+  const nameInput = document.getElementById('dashboardName');
+  const newName = nameInput ? nameInput.value.trim() : currentDashboardName;
+  
+  if (!newName) {
+    showNotification('Please enter dashboard name', 'warning');
+    return;
+  }
+  
+  currentDashboardName = newName;
+  currentDashboardId = null;
+  
+  saveDashboard();
+  showNotification(`Dashboard saved as: ${newName}`, 'success');
+}
+
+// Сохранить копию дашборда
+function saveDashboardCopy() {
+  const newName = prompt('Enter new dashboard name:', currentDashboardName + ' (Copy)');
+  if (newName && newName.trim()) {
+    const originalId = currentDashboardId;
+    const originalName = currentDashboardName;
+    
+    currentDashboardName = newName.trim();
+    currentDashboardId = null;
+    
+    saveDashboard();
+    
+    // Восстанавливаем оригинальные значения
+    currentDashboardId = originalId;
+    currentDashboardName = originalName;
+    
+    const nameInput = document.getElementById('dashboardName');
+    if (nameInput) {
+      nameInput.value = originalName;
+    }
+  }
+}
+
+// Удалить дашборд
+function deleteDashboard(dashboardId, dashboardName) {
+  if (!confirm(`Delete dashboard "${dashboardName}"? This action cannot be undone.`)) {
+    return;
+  }
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result && result.success) {
+        showNotification(`Dashboard deleted: ${dashboardName}`, 'info');
+        loadDashboardList();
+        
+        // Если удалили текущий дашборд, загружаем последний активный
+        if (dashboardId === currentDashboardId) {
+          currentDashboardId = null;
+          setTimeout(() => {
+            loadLastActiveDashboard();
+          }, 500);
+        }
+      } else {
+        showNotification('Failed to delete: ' + (result.message || 'Unknown error'), 'error');
+      }
+    })
+    .withFailureHandler(function(error) {
+      showNotification('Error deleting: ' + error.message, 'error');
+    })
+    .deleteDashboard(dashboardId);
+}
+
+// Генерация ID дашборда
+function generateDashboardId() {
+  return 'DASH_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5).toUpperCase();
+}
+
+// Автосохранение
+function startAutoSave() {
+  setInterval(function() {
+    if (Object.keys(charts).length > 0 && pages.length > 0) {
+      const now = Date.now();
+      if (now - lastSaveTime > AUTO_SAVE_INTERVAL) {
+        console.log('Auto-saving dashboard...');
+        saveDashboard();
+      }
+    }
+  }, 10000);
+}
+
+// ==================== ИНИЦИАЛИЗАЦИЯ И ОТОБРАЖЕНИЕ ДАШБОРДА ====================
+
+function initDashboardFromConfig(config) {
+  console.log('=== INITIALIZING DASHBOARD FROM CONFIG ===');
+  console.log('Config received:', config);
+  
+  if (!config || typeof config !== 'object') {
+    console.error('Invalid config received');
+    initDefaultDashboard();
+    return;
+  }
+  
+  // Очищаем текущий дашборд
+  pages = [];
+  currentPageId = null;
+  charts = {};
+  chartPositions = {};
+  
+  const dashboardPagesContainer = document.getElementById('dashboardPages');
+  if (dashboardPagesContainer) {
+    dashboardPagesContainer.innerHTML = '';
+  }
+  
+  globalTimeFilter = config.globalTimeFilter || null;
+  currentDashboardName = config.dashboardName || 'Default Dashboard';
+  
+  console.log('Dashboard name:', currentDashboardName);
+  console.log('Charts in config:', config.allCharts ? config.allCharts.length : 0);
+  
+  // Обновляем поле ввода имени
+  const nameInput = document.getElementById('dashboardName');
+  if (nameInput) {
+    nameInput.value = currentDashboardName;
+  }
+  
+  // Создаем страницы из конфига
+  if (config.pages && Array.isArray(config.pages)) {
+    console.log('Creating', config.pages.length, 'pages');
+    config.pages.forEach((pageConfig, index) => {
+      const pageId = pageConfig.id || 'page_' + Date.now() + '_' + index;
+      const page = {
+        id: pageId,
+        name: pageConfig.name || `Page ${index + 1}`,
+        charts: pageConfig.charts || [],
+        active: pageConfig.active || false
+      };
+      
+      pages.push(page);
+      createPageContainer(page);
+    });
+    
+    // Находим активную страницу
+    let activePage = pages.find(p => p.active);
+    if (!activePage && pages.length > 0) {
+      activePage = pages[0];
+      activePage.active = true;
+    }
+    
+    if (activePage) {
+      currentPageId = activePage.id;
+      console.log(`Active page set to: "${activePage.name}" (${currentPageId})`);
+      
+      // Загружаем графики если они есть в конфиге
+      if (config.allCharts && config.allCharts.length > 0) {
+        console.log(`Loading ${config.allCharts.length} charts from config...`);
+        loadChartsFromConfig(config);
+      } else {
+        console.log('No charts to load from config');
+        switchPage(currentPageId);
+        hideLoading();
+      }
+    } else {
+      console.log('No active page found');
+      hideLoading();
+    }
+  } else {
+    console.log('No pages in config, initializing default dashboard');
+    initDefaultDashboard();
+  }
+}
+
+function loadChartsFromConfig(config) {
+  console.log('Loading charts from config...');
+  
+  if (!config.allCharts || !Array.isArray(config.allCharts)) {
+    console.log('No charts found in config.allCharts');
+    return;
+  }
+  
+  const chartsToLoad = config.allCharts;
+  console.log(`Found ${chartsToLoad.length} charts to load`);
+  
+  // Сначала создаем карточки для всех графиков
+  chartsToLoad.forEach((chartConfig, index) => {
+    if (!chartConfig || !chartConfig.id) {
+      console.warn('Invalid chart config at index', index);
+      return;
+    }
+    
+    console.log(`Loading chart ${chartConfig.id}: ${chartConfig.title}`);
+    
+    // Создаем карточку графика
+    createChartCard(
+      chartConfig.id,
+      chartConfig.title || 'Untitled Chart',
+      chartConfig.type || 'pie',
+      chartConfig.pageId,
+      chartConfig.position
+    );
+    
+    // Сохраняем базовую информацию о графике
+    charts[chartConfig.id] = {
+      id: chartConfig.id,
+      title: chartConfig.title || 'Untitled Chart',
+      type: chartConfig.type || 'pie',
+      pageId: chartConfig.pageId,
+      position: chartConfig.position || {
+        width: '400px',
+        height: '400px',
+        left: '20px',
+        top: '20px'
+      },
+      dataSource: chartConfig.dataSource || {},
+      settings: chartConfig.settings || {
+        showGrid: true,
+        showLegend: true,
+        animationSpeed: 1000,
+        pointStyle: 'circle',
+        opacity: 20,
+        fontSize: 14,
+        gradientFill: false,
+        responsive: true
+      },
+      filters: chartConfig.filters || { aggregation: 'none' },
+      metadata: chartConfig.metadata || null
+    };
+    
+    // Сохраняем позицию
+    chartPositions[chartConfig.id] = chartConfig.position || {
+      width: '400px',
+      height: '400px',
+      left: '20px',
+      top: '20px'
+    };
+    
+    // Убедимся, что страница содержит этот график
+    const page = pages.find(p => p.id === chartConfig.pageId);
+    if (page) {
+      if (!page.charts) page.charts = [];
+      if (!page.charts.includes(chartConfig.id)) {
+        page.charts.push(chartConfig.id);
+      }
+    }
+  });
+  
+  // Теперь загружаем данные для графиков которые имеют dataSource
+  let loadedCount = 0;
+  const totalToLoad = chartsToLoad.length;
+  
+  chartsToLoad.forEach((chartConfig, index) => {
+    if (chartConfig.dataSource && chartConfig.dataSource.url) {
+      console.log(`Loading data for chart ${chartConfig.id} from sheet`);
+      
+      setTimeout(() => {
+        loadChartFromSheet(
+          chartConfig.id,
+          chartConfig.title || 'Untitled Chart',
+          chartConfig.type || 'pie',
+          chartConfig.dataSource.url,
+          chartConfig.dataSource.sheet || 'Sheet1',
+          chartConfig.dataSource.range || '',
+          chartConfig.settings || {},
+          chartConfig.filters || {},
+          chartConfig.dataSource.labelsColumn,
+          chartConfig.dataSource.dataColumns
+        );
+        
+        // Настраиваем автообновление
+        if (chartConfig.dataSource.autoRefresh) {
+          setupAutoRefresh(chartConfig.id, chartConfig.dataSource.autoRefresh);
+        }
+        
+        loadedCount++;
+        if (loadedCount === totalToLoad) {
+          hideLoading();
+        }
+      }, index * 500);
+    } else {
+      console.warn(`No dataSource for chart ${chartConfig.id}, creating empty chart`);
+      
+      setTimeout(() => {
+        createChartInstance(
+          chartConfig.id,
+          chartConfig.title || 'Untitled Chart',
+          chartConfig.type || 'pie',
+          createEmptyChartData(chartConfig.type || 'pie'),
+          {},
+          chartConfig.settings || {}
+        );
+        
+        charts[chartConfig.id].instance = window[chartConfig.id + '_chart'];
+        
+        // Обновляем футер
+        const card = document.getElementById('card_' + chartConfig.id);
+        if (card) {
+          const footer = card.querySelector('.chart-footer');
+          if (footer) {
+            footer.innerHTML = `
+              <div>
+                <i class="fas fa-exclamation-triangle"></i> No data source
+              </div>
+              <div>
+                <i class="fas fa-chart-${chartConfig.type || 'pie'}"></i> 
+                ${(chartConfig.type || 'pie').charAt(0).toUpperCase() + (chartConfig.type || 'pie').slice(1)}
+              </div>
+            `;
+          }
+        }
+        
+        loadedCount++;
+        if (loadedCount === totalToLoad) {
+          hideLoading();
+        }
+      }, index * 500);
+    }
+  });
+  
+  // Если нет графиков для загрузки
+  if (totalToLoad === 0) {
+    hideLoading();
+  }
+  
+  // Переключаемся на активную страницу
+  setTimeout(() => {
+    if (currentPageId) {
+      switchPage(currentPageId);
+      updateMobilePageTab();
+    }
+  }, 1000);
+}
+
+function initDefaultDashboard() {
+  console.log('Initializing default dashboard...');
+  
+  clearCurrentDashboard();
+  
+  const pageId = addPage('Main Dashboard', true);
+  currentDashboardName = 'Default Dashboard';
+  currentDashboardId = generateDashboardId();
+  
+  // Обновляем поле ввода имени
+  const nameInput = document.getElementById('dashboardName');
+  if (nameInput) {
+    nameInput.value = currentDashboardName;
+  }
+  
+  console.log('Default dashboard initialized');
+  hideLoading();
+}
+
+function clearCurrentDashboard() {
+  // Удаляем все графики
+  Object.keys(charts).forEach(chartId => {
+    const chart = charts[chartId];
+    if (chart && chart.instance) {
+      chart.instance.destroy();
+    }
+    if (autoRefreshTimers[chartId]) {
+      clearInterval(autoRefreshTimers[chartId]);
+      delete autoRefreshTimers[chartId];
+    }
+  });
+  
+  // Очищаем массивы
+  charts = {};
+  chartFilters = {};
+  conditionalFormats = {};
+  chartPositions = {};
+  pages = [];
+  
+  // Очищаем DOM
+  const dashboardPages = document.getElementById('dashboardPages');
+  if (dashboardPages) {
+    dashboardPages.innerHTML = '';
+  }
+}
+
+// ==================== МОДАЛЬНОЕ ОКНО УПРАВЛЕНИЯ ДАШБОРДАМИ ====================
+
+function showDashboardManagementModal() {
+  const modal = document.getElementById('dashboardManagementModal');
+  modal.classList.add('active');
+  
+  loadStorageInfo();
+  loadDashboardList();
+}
+
+function loadStorageInfo() {
+  const infoContainer = document.getElementById('storageInfo');
+  if (!infoContainer) return;
+  
+  // Показываем заглушку пока загружается
+  infoContainer.innerHTML = `
+    <div class="loading" style="text-align: center; padding: 20px;">
+      <div class="spinner"></div>
+      <p style="color: var(--text-tertiary); margin-top: 10px;">Loading storage info...</p>
+    </div>
+  `;
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result && result.success) {
+        infoContainer.innerHTML = `
+          <h4><i class="fas fa-database"></i> Storage Information</h4>
+          <div class="storage-details">
+            <strong>${result.storageName || 'Dashboard Storage'}</strong><br>
+            <span style="color: var(--text-tertiary);">${result.dashboardCount || 0} dashboards stored</span><br>
+            ${result.storageUrl ? `<i class="fas fa-link"></i> <a href="${result.storageUrl}" target="_blank">Open Storage Sheet</a><br>` : ''}
+            ${result.lastBackup ? `<i class="fas fa-shield-alt"></i> Last backup: ${result.lastBackup}<br>` : ''}
+            <small>Current dashboard: ${currentDashboardName}</small>
+          </div>
+        `;
+      } else {
+        infoContainer.innerHTML = `
+          <h4><i class="fas fa-database"></i> Storage Information</h4>
+          <div class="storage-details">
+            <strong>Dashboard Storage</strong><br>
+            <span style="color: var(--text-tertiary);">${Object.keys(charts).length} charts loaded</span><br>
+            <small>Current dashboard: ${currentDashboardName}</small><br>
+            <small style="color: var(--text-tertiary);">Storage info not available</small>
+          </div>
+        `;
+      }
+    })
+    .withFailureHandler(function(error) {
+      console.error('Error loading storage info:', error);
+      infoContainer.innerHTML = `
+        <h4><i class="fas fa-database"></i> Storage Information</h4>
+        <div class="storage-details">
+          <strong>Dashboard Storage</strong><br>
+          <span style="color: var(--text-tertiary);">${Object.keys(charts).length} charts loaded</span><br>
+          <small>Current dashboard: ${currentDashboardName}</small><br>
+          <small style="color: var(--text-tertiary);">Connection error</small>
+        </div>
+      `;
+    })
+    .getStorageInfo();
+}
+
+function loadDashboardList() {
+  const listContainer = document.getElementById('dashboardList');
+  if (!listContainer) return;
+  
+  listContainer.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result && result.success && result.dashboards && result.dashboards.length > 0) {
+        renderDashboardList(result.dashboards);
+      } else {
+        listContainer.innerHTML = `
+          <div style="color: var(--text-secondary); text-align: center; padding: 40px;">
+            <i class="fas fa-inbox" style="font-size: 40px; margin-bottom: 15px; color: var(--text-tertiary);"></i>
+            <p>No dashboards saved yet</p>
+          </div>
+        `;
+      }
+    })
+    .withFailureHandler(function(error) {
+      listContainer.innerHTML = `
+        <div style="color: #ef4444; text-align: center; padding: 40px;">
+          <i class="fas fa-exclamation-triangle" style="font-size: 40px; margin-bottom: 15px;"></i>
+          <p>Error loading dashboards</p>
+          <small>${error.message}</small>
+        </div>
+      `;
+    })
+    .getAllDashboards();
+}
+
+function renderDashboardList(dashboards) {
+  const listContainer = document.getElementById('dashboardList');
+  if (!listContainer) return;
+  
+  let html = '';
+  
+  dashboards.forEach(dashboard => {
+    const isCurrent = dashboard.dashboardId === currentDashboardId;
+    const isActive = dashboard.isActive;
+    
+    html += `
+      <div class="dashboard-item ${isCurrent ? 'active' : ''}">
+        <div class="dashboard-item-name">
+          <strong>${dashboard.dashboardName}</strong>
+          <div class="dashboard-item-meta">
+            ${dashboard.pageCount} pages, ${dashboard.chartCount} charts<br>
+            Updated: ${new Date(dashboard.updatedAt).toLocaleDateString()}
+            ${isActive ? ' • <span style="color: #f59e0b;">★ Active</span>' : ''}
+          </div>
+        </div>
+        <div class="dashboard-item-actions">
+          <button class="dashboard-action-btn" onclick="loadSpecificDashboard('${dashboard.dashboardId}', true)" title="Load">
+            <i class="fas fa-folder-open"></i>
+          </button>
+          <button class="dashboard-action-btn ${isActive ? 'active-star' : ''}" 
+                  onclick="setAsActiveDashboard('${dashboard.dashboardId}', '${dashboard.dashboardName}')" 
+                  title="${isActive ? 'Active Dashboard' : 'Set as Active'}">
+            <i class="fas fa-star ${isActive ? 'active-star-icon' : ''}"></i>
+          </button>
+          ${!isCurrent ? `
+            <button class="dashboard-action-btn" onclick="deleteDashboard('${dashboard.dashboardId}', '${dashboard.dashboardName}')" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  });
+  
+  listContainer.innerHTML = html;
+}
+
+// Установить дашборд как активный
+function setAsActiveDashboard(dashboardId, dashboardName) {
+  if (currentDashboardId === dashboardId) {
+    showNotification('This dashboard is already loaded', 'info');
+    return;
+  }
+  
+  if (!confirm(`Set "${dashboardName}" as active dashboard? It will load automatically on next visit.`)) {
+    return;
+  }
+  
+  // Сохраняем в localStorage для немедленной загрузки
+  localStorage.setItem('lastDashboardId', dashboardId);
+  
+  // Обновляем все дашборды, сбрасывая активный статус
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result && result.success) {
+        showNotification(`Dashboard "${dashboardName}" set as active`, 'success');
+        loadDashboardList();
+        
+        // Перезагружаем выбранный дашборд
+        setTimeout(() => {
+          loadSpecificDashboard(dashboardId, false);
+        }, 500);
+      } else {
+        showNotification('Failed to set active: ' + (result.message || 'Unknown error'), 'error');
+      }
+    })
+    .withFailureHandler(function(error) {
+      showNotification('Error setting active: ' + error.message, 'error');
+    })
+    .setActiveDashboard(dashboardId);
+}
+
+// Создать резервную копию
+function createBackup() {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (result && result.success) {
+        showNotification(`Backup created: ${result.backupName}`, 'success');
+        loadStorageInfo();
+      } else {
+        showNotification('Failed to create backup: ' + (result.message || 'Unknown error'), 'error');
+      }
+    })
+    .withFailureHandler(function(error) {
+      showNotification('Error creating backup: ' + error.message, 'error');
+    })
+    .backupDashboards();
+}
+
+// ==================== ЭКСПОРТ/ИМПОРТ ====================
+
+function exportDashboardJSON() {
+  const config = {
+    dashboardId: currentDashboardId,
+    dashboardName: currentDashboardName,
+    pages: pages.map(page => ({
+      id: page.id,
+      name: page.name,
+      active: page.id === currentPageId,
+      charts: page.charts || []
+    })),
+    allCharts: Object.keys(charts).map(chartId => {
+      const chart = charts[chartId];
+      if (!chart) return null;
+      
+      return {
+        id: chartId,
+        title: chart.title,
+        type: chart.type,
+        dataSource: chart.dataSource,
+        settings: chart.settings,
+        filters: chart.filters || {},
+        metadata: chart.metadata || null,
+        position: chartPositions[chartId] || {
+          width: '400px',
+          height: '400px',
+          left: '20px',
+          top: '20px'
+        }
+      };
+    }).filter(Boolean),
+    theme: 'glass',
+    currentPageId: currentPageId,
+    globalTimeFilter: globalTimeFilter,
+    lastSaved: new Date().toISOString(),
+    version: '2.0'
+  };
+  
+  const jsonString = JSON.stringify(config, null, 2);
+  
+  // Создаем временный элемент для копирования
+  const textarea = document.createElement('textarea');
+  textarea.value = jsonString;
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+  
+  showNotification('Dashboard JSON copied to clipboard!', 'success');
+}
+
+function showImportModal() {
+  hideModal('dashboardManagementModal');
+  setTimeout(() => {
+    document.getElementById('importModal').classList.add('active');
+  }, 300);
+}
+
+function importDashboard() {
+  const jsonInput = document.getElementById('importJSON');
+  const nameInput = document.getElementById('importDashboardName');
+  
+  if (!jsonInput || !jsonInput.value.trim()) {
+    showNotification('Please paste dashboard JSON', 'warning');
+    return;
+  }
+  
+  try {
+    const config = JSON.parse(jsonInput.value);
+    const dashboardName = nameInput ? nameInput.value.trim() : config.dashboardName || 'Imported Dashboard';
+    
+    if (!confirm(`Import dashboard "${dashboardName}"? Current unsaved changes will be lost.`)) {
+      return;
+    }
+    
+    // Сохраняем импортированный дашборд
+    currentDashboardId = null;
+    currentDashboardName = dashboardName;
+    
+    // Обновляем поле ввода
+    const nameField = document.getElementById('dashboardName');
+    if (nameField) {
+      nameField.value = currentDashboardName;
+    }
+    
+    // Очищаем текущий дашборд
+    clearCurrentDashboard();
+    
+    // Загружаем импортированный дашборд
+    initDashboardFromConfig(config);
+    
+    // Закрываем модальные окна
+    hideModal('importModal');
+    
+    showNotification(`Dashboard imported: ${dashboardName}`, 'success');
+    
+  } catch (error) {
+    console.error('Error parsing JSON:', error);
+    showNotification('Invalid JSON format: ' + error.message, 'error');
+  }
+}
+
+// ==================== ОСТАЛЬНЫЕ ФУНКЦИИ ====================
+
+function detectTouchDevice() {
+  isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+}
+
+function initEventListeners() {
+  const animationSpeedSlider = document.getElementById('settingAnimationSpeed');
+  const opacitySlider = document.getElementById('settingOpacity');
+  
+  if (animationSpeedSlider) {
+    animationSpeedSlider.addEventListener('input', function() {
+      const valueSpan = document.getElementById('animationSpeedValue');
+      if (valueSpan) {
+        valueSpan.textContent = this.value + 'ms';
+      }
+    });
+  }
+  
+  if (opacitySlider) {
+    opacitySlider.addEventListener('input', function() {
+      const valueSpan = document.getElementById('opacityValue');
+      if (valueSpan) {
+        valueSpan.textContent = this.value + '%';
+      }
+    });
+  }
+  
+  document.querySelectorAll('.chart-type').forEach(type => {
+    type.addEventListener('click', function() {
+      document.querySelectorAll('.chart-type').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+  
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      exitFullscreen();
+      hideMobileMenu();
+    }
+    if (e.ctrlKey && e.key === 's') {
+      e.preventDefault();
+      saveDashboard();
+    }
+  });
+  
+  window.addEventListener('resize', handleWindowResize);
+}
+
+function handleWindowResize() {
+  const newWidth = window.innerWidth;
+  const newIsMobileView = newWidth <= 768;
+  
+  if (isMobileView !== newIsMobileView) {
+    saveChartPositionsBeforeResize();
+  }
+  
+  isMobileView = newIsMobileView;
+  lastWindowWidth = newWidth;
+  
+  if (newIsMobileView) {
+    document.querySelectorAll('.chart-card').forEach(card => {
+      if (!card.classList.contains('fullscreen')) {
+        card.style.position = 'relative';
+        card.style.width = '100%';
+        card.style.height = '400px';
+        card.style.left = '0';
+        card.style.top = '0';
+        card.style.marginBottom = '20px';
+      }
+    });
+  } else {
+    restoreChartPositions();
+  }
+  
+  Object.keys(charts).forEach(chartId => {
+    const chart = charts[chartId];
+    if (chart && chart.instance) {
+      setTimeout(() => {
+        chart.instance.resize();
+        chart.instance.update();
+      }, 100);
+    }
+  });
+}
+
+function saveChartPositionsBeforeResize() {
+  if (isMobileView) return;
+  
+  chartPositions = {};
+  document.querySelectorAll('.chart-card').forEach(card => {
+    if (!card.classList.contains('fullscreen')) {
+      const chartId = card.dataset.chartId;
+      chartPositions[chartId] = {
+        width: card.style.width,
+        height: card.style.height,
+        left: card.style.left,
+        top: card.style.top
+      };
+    }
+  });
+}
+
+function restoreChartPositions() {
+  if (isMobileView) return;
+  
+  Object.keys(chartPositions).forEach(chartId => {
+    const card = document.getElementById('card_' + chartId);
+    if (card && !card.classList.contains('fullscreen')) {
+      const position = chartPositions[chartId];
+      if (position) {
+        card.style.position = 'absolute';
+        card.style.width = position.width || '400px';
+        card.style.height = position.height || '400px';
+        card.style.left = position.left || '20px';
+        card.style.top = position.top || '20px';
+        card.style.marginBottom = '0';
+      }
+    }
+  });
+}
+
+function toggleMobileMenu() {
+  if (isMobileMenuOpen) {
+    hideMobileMenu();
+  } else {
+    showMobileMenu();
+  }
+}
+
+function showMobileMenu() {
+  const timeFilter = document.getElementById('timeFilter');
+  timeFilter.classList.add('active');
+  isMobileMenuOpen = true;
+}
+
+function hideMobileMenu() {
+  const timeFilter = document.getElementById('timeFilter');
+  timeFilter.classList.remove('active');
+  isMobileMenuOpen = false;
+}
+
+function initPages() {
+  const pageTabMobile = document.createElement('div');
+  pageTabMobile.className = 'page-tab-mobile';
+  pageTabMobile.id = 'pageTabMobile';
+  pageTabMobile.innerHTML = `
+    <span>Dashboard</span>
+    <i class="fas fa-chevron-down"></i>
+  `;
+  
+  pageTabMobile.onclick = function() {
+    showPageManagementModal();
+  };
+  
+  document.querySelector('.header').appendChild(pageTabMobile);
+}
+
+function updateMobilePageTab() {
+  const pageTabMobile = document.getElementById('pageTabMobile');
+  if (!pageTabMobile) return;
+  
+  const currentPage = pages.find(p => p.id === currentPageId);
+  if (currentPage) {
+    const span = pageTabMobile.querySelector('span');
+    if (span) span.textContent = currentPage.name;
+  }
+}
+
+function addPage(name, isDefault = false) {
+  const pageId = 'page_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  
+  const page = {
+    id: pageId,
+    name: name,
+    charts: [],
+    active: isDefault
+  };
+  
+  pages.push(page);
+  
+  if (isDefault) {
+    currentPageId = pageId;
+  }
+  
+  createPageContainer(page);
+  
+  return pageId;
+}
+
+function createPageContainer(page) {
+  const dashboardPages = document.getElementById('dashboardPages');
+  
+  const pageContainer = document.createElement('div');
+  pageContainer.className = 'dashboard-page' + (page.active ? ' active' : '');
+  pageContainer.id = 'container_' + page.id;
+  
+  pageContainer.innerHTML = `
+    <div class="dashboard-container" id="dashboard_${page.id}">
+      <!-- Charts will be added here -->
+    </div>
+  `;
+  
+  dashboardPages.appendChild(pageContainer);
+  
+  initPageDragAndDrop(page.id);
+}
+
+function switchPage(pageId) {
+  pages.forEach(page => {
+    page.active = (page.id === pageId);
+  });
+  
+  document.querySelectorAll('.dashboard-page').forEach(container => {
+    container.classList.toggle('active', container.id === 'container_' + pageId);
+  });
+  
+  currentPageId = pageId;
+  
+  updateMobilePageTab();
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  const pageName = pages.find(p => p.id === pageId)?.name || 'Unknown';
+  showNotification(`Switched to page: ${pageName}`, 'info');
+}
+
+function removePage(pageId) {
+  if (pages.length <= 1) {
+    showNotification('Cannot delete the last page', 'warning');
+    return;
+  }
+  
+  if (!confirm('Are you sure you want to delete this page? All charts on this page will be deleted.')) {
+    return;
+  }
+  
+  const page = pages.find(p => p.id === pageId);
+  if (page && page.charts) {
+    page.charts.forEach(chartId => {
+      deleteChart(chartId);
+    });
+  }
+  
+  pages = pages.filter(p => p.id !== pageId);
+  
+  if (currentPageId === pageId) {
+    switchPage(pages[0].id);
+  }
+  
+  const container = document.getElementById('container_' + pageId);
+  if (container) container.remove();
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 500);
+  
+  showNotification('Page deleted', 'info');
+}
+
+function showPageManagementModal() {
+  const modal = document.getElementById('pageManagementModal');
+  const pageList = document.getElementById('pageList');
+  
+  pageList.innerHTML = '';
+  
+  pages.forEach(page => {
+    const pageItem = document.createElement('div');
+    pageItem.className = 'page-item' + (page.active ? ' active' : '');
+    
+    pageItem.innerHTML = `
+      <div class="page-item-name">${page.name}</div>
+      <div class="page-item-actions">
+        <button class="page-item-action" onclick="renamePage('${page.id}')" title="Rename">
+          <i class="fas fa-edit"></i>
+        </button>
+        <button class="page-item-action" onclick="duplicatePage('${page.id}')" title="Duplicate">
+          <i class="fas fa-copy"></i>
+        </button>
+        ${pages.length > 1 ? `
+          <button class="page-item-action" onclick="removePage('${page.id}')" title="Delete">
+            <i class="fas fa-trash"></i>
+          </button>
+        ` : ''}
+      </div>
+    `;
+    
+    pageItem.addEventListener('click', function(e) {
+      if (!e.target.closest('.page-item-action')) {
+        switchPage(page.id);
+        hideModal('pageManagementModal');
+        hideMobileMenu();
+      }
+    });
+    
+    pageList.appendChild(pageItem);
+  });
+  
+  modal.classList.add('active');
+}
+
+function renamePage(pageId) {
+  const page = pages.find(p => p.id === pageId);
+  if (!page) return;
+  
+  const newName = prompt('Enter new page name:', page.name);
+  if (newName && newName.trim()) {
+    page.name = newName.trim();
+    
+    showNotification('Page renamed', 'success');
+    updateMobilePageTab();
+    
+    setTimeout(() => {
+      saveDashboard();
+    }, 100);
+  }
+}
+
+function duplicatePage(pageId) {
+  const page = pages.find(p => p.id === pageId);
+  if (!page) return;
+  
+  const newPageName = page.name + ' (Copy)';
+  const newPageId = addPage(newPageName);
+  
+  if (page.charts && page.charts.length > 0) {
+    const newPage = pages.find(p => p.id === newPageId);
+    page.charts.forEach(chartId => {
+      const chart = charts[chartId];
+      if (chart) {
+        const newChartId = 'chart_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        
+        createChartCard(
+          newChartId,
+          chart.title + ' (Copy)',
+          chart.type,
+          newPageId,
+          chart.position
+        );
+        
+        if (chart.dataSource && chart.dataSource.url) {
+          loadChartFromSheet(
+            newChartId,
+            chart.title + ' (Copy)',
+            chart.type,
+            chart.dataSource.url,
+            chart.dataSource.sheet || 'Sheet1',
+            chart.dataSource.range,
+            chart.settings,
+            chart.filters,
+            chart.dataSource.labelsColumn,
+            chart.dataSource.dataColumns
+          );
+        }
+      }
+    });
+  }
+  
+  switchPage(newPageId);
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 500);
+  
+  showNotification('Page duplicated', 'success');
+}
+
+function addNewPage() {
+  const nameInput = document.getElementById('newPageName');
+  const name = nameInput.value.trim();
+  
+  if (!name) {
+    showNotification('Please enter a page name', 'warning');
+    return;
+  }
+  
+  const pageId = addPage(name);
+  switchPage(pageId);
+  nameInput.value = '';
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 500);
+  
+  showNotification('Page added', 'success');
+}
+
+// ==================== ДРАГ & РЕСАЙЗ ====================
+
+function initPageDragAndDrop(pageId) {
+  const dashboard = document.getElementById('dashboard_' + pageId);
+  if (!dashboard) return;
+  
+  dashboard.addEventListener('mousedown', startDragOrResize);
+  document.addEventListener('mousemove', handleDragOrResize);
+  document.addEventListener('mouseup', stopDragOrResize);
+  
+  dashboard.addEventListener('touchstart', handleTouchStart, { passive: false });
+  document.addEventListener('touchmove', handleTouchMove, { passive: false });
+  document.addEventListener('touchend', handleTouchEnd);
+  document.addEventListener('touchcancel', handleTouchEnd);
+}
+
+function startDragOrResize(e) {
+  if (isTouchDevice && window.innerWidth <= 768) {
+    return;
+  }
+  
+  const card = e.target.closest('.chart-card');
+  const resizeHandle = e.target.closest('.resize-handle');
+  
+  if (resizeHandle && card) {
+    startResize(e, card, resizeHandle);
+    return;
+  }
+  
+  if (card && !isResizing) {
+    startDrag(e, card);
+  }
+}
+
+function handleDragOrResize(e) {
+  if (isDragging && dragData) {
+    handleDrag(e);
+  }
+  
+  if (isResizing && resizeData) {
+    handleResize(e);
+  }
+}
+
+function stopDragOrResize() {
+  if (isDragging && dragData) {
+    stopDrag();
+  }
+  
+  if (isResizing) {
+    stopResize();
+  }
+}
+
+function handleTouchStart(e) {
+  if (e.touches.length !== 1) return;
+  
+  const touch = e.touches[0];
+  const card = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.chart-card');
+  const resizeHandle = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.resize-handle');
+  
+  if (!card) return;
+  
+  e.preventDefault();
+  
+  touchStartTime = Date.now();
+  
+  if (resizeHandle) {
+    longPressTimeout = setTimeout(() => {
+      startResize(
+        { clientX: touch.clientX, clientY: touch.clientY, preventDefault: () => {} },
+        card,
+        resizeHandle
+      );
+    }, 500);
+  } else {
+    startDrag(
+      { clientX: touch.clientX, clientY: touch.clientY, preventDefault: () => {} },
+      card
+    );
+  }
+}
+
+function handleTouchMove(e) {
+  if (e.touches.length !== 1) return;
+  
+  const touch = e.touches[0];
+  e.preventDefault();
+  
+  if (isDragging || isResizing) {
+    handleDragOrResize({
+      clientX: touch.clientX,
+      clientY: touch.clientY,
+      preventDefault: () => {}
+    });
+  }
+}
+
+function handleTouchEnd(e) {
+  clearTimeout(longPressTimeout);
+  
+  if (Date.now() - touchStartTime < 500 && !isDragging && !isResizing) {
+    const touch = e.changedTouches[0];
+    const element = document.elementFromPoint(touch.clientX, touch.clientY);
+    const card = element?.closest('.chart-card');
+    
+    if (card && element?.classList.contains('icon-btn')) {
+      return;
+    }
+  }
+  
+  stopDragOrResize();
+}
+
+function startDrag(e, card) {
+  if (!card) return;
+  
+  isDragging = true;
+  dragData = {
+    card: card,
+    chartId: card.dataset.chartId,
+    startX: e.clientX,
+    startY: e.clientY,
+    startLeft: parseInt(card.style.left) || 0,
+    startTop: parseInt(card.style.top) || 0,
+    pageId: currentPageId
+  };
+  
+  card.classList.add('dragging');
+  document.body.style.cursor = 'grabbing';
+  
+  if (isTouchDevice) {
+    const overlay = document.getElementById('resizeOverlay');
+    if (overlay) overlay.style.display = 'block';
+  }
+  
+  e.preventDefault();
+}
+
+function handleDrag(e) {
+  if (!isDragging || !dragData) return;
+  
+  const deltaX = e.clientX - dragData.startX;
+  const deltaY = e.clientY - dragData.startY;
+  
+  const newLeft = dragData.startLeft + deltaX;
+  const newTop = dragData.startTop + deltaY;
+  
+  const dashboard = document.getElementById('dashboard_' + dragData.pageId);
+  if (!dashboard) return;
+  
+  const dashboardRect = dashboard.getBoundingClientRect();
+  const cardRect = dragData.card.getBoundingClientRect();
+  
+  const maxLeft = dashboardRect.width - cardRect.width;
+  const maxTop = dashboardRect.height - cardRect.height;
+  
+  dragData.card.style.left = Math.max(0, Math.min(maxLeft, newLeft)) + 'px';
+  dragData.card.style.top = Math.max(0, Math.min(maxTop, newTop)) + 'px';
+}
+
+function stopDrag() {
+  if (!isDragging || !dragData) return;
+  
+  dragData.card.classList.remove('dragging');
+  document.body.style.cursor = '';
+  
+  if (isTouchDevice) {
+    const overlay = document.getElementById('resizeOverlay');
+    if (overlay) overlay.style.display = 'none';
+  }
+  
+  saveChartPosition(dragData.chartId, {
+    left: dragData.card.style.left,
+    top: dragData.card.style.top,
+    width: dragData.card.style.width,
+    height: dragData.card.style.height
+  });
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  isDragging = false;
+  dragData = null;
+}
+
+function startResize(e, card, handle) {
+  if (!card || !handle) return;
+  
+  const direction = handle.className.split(' ')[1].replace('resize-', '');
+  
+  isResizing = true;
+  resizeData = {
+    card: card,
+    chartId: card.dataset.chartId,
+    direction: direction,
+    startX: e.clientX,
+    startY: e.clientY,
+    startWidth: card.offsetWidth,
+    startHeight: card.offsetHeight,
+    startLeft: parseInt(card.style.left) || 0,
+    startTop: parseInt(card.style.top) || 0,
+    pageId: currentPageId
+  };
+  
+  card.classList.add('resizing');
+  
+  if (isTouchDevice) {
+    const overlay = document.getElementById('resizeOverlay');
+    if (overlay) overlay.style.display = 'block';
+  }
+  
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+function handleResize(e) {
+  if (!isResizing || !resizeData) return;
+  
+  const deltaX = e.clientX - resizeData.startX;
+  const deltaY = e.clientY - resizeData.startY;
+  
+  let newWidth = resizeData.startWidth;
+  let newHeight = resizeData.startHeight;
+  let newLeft = resizeData.startLeft;
+  let newTop = resizeData.startTop;
+  
+  const minWidth = isTouchDevice ? 150 : 200;
+  const minHeight = isTouchDevice ? 150 : 200;
+  
+  switch (resizeData.direction) {
+    case 'right':
+      newWidth = Math.max(minWidth, resizeData.startWidth + deltaX);
+      break;
+      
+    case 'left':
+      const widthChange = Math.max(-resizeData.startWidth + minWidth, Math.min(resizeData.startWidth - minWidth, deltaX));
+      newWidth = resizeData.startWidth - widthChange;
+      newLeft = resizeData.startLeft + widthChange;
+      break;
+      
+    case 'bottom':
+      newHeight = Math.max(minHeight, resizeData.startHeight + deltaY);
+      break;
+      
+    case 'top':
+      const heightChange = Math.max(-resizeData.startHeight + minHeight, Math.min(resizeData.startHeight - minHeight, deltaY));
+      newHeight = resizeData.startHeight - heightChange;
+      newTop = resizeData.startTop + heightChange;
+      break;
+      
+    case 'top-right':
+      const heightChangeTR = Math.max(-resizeData.startHeight + minHeight, Math.min(resizeData.startHeight - minHeight, deltaY));
+      newHeight = resizeData.startHeight - heightChangeTR;
+      newTop = resizeData.startTop + heightChangeTR;
+      newWidth = Math.max(minWidth, resizeData.startWidth + deltaX);
+      break;
+      
+    case 'top-left':
+      const widthChangeTL = Math.max(-resizeData.startWidth + minWidth, Math.min(resizeData.startWidth - minWidth, deltaX));
+      const heightChangeTL = Math.max(-resizeData.startHeight + minHeight, Math.min(resizeData.startHeight - minHeight, deltaY));
+      newWidth = resizeData.startWidth - widthChangeTL;
+      newHeight = resizeData.startHeight - heightChangeTL;
+      newLeft = resizeData.startLeft + widthChangeTL;
+      newTop = resizeData.startTop + heightChangeTL;
+      break;
+      
+    case 'bottom-right':
+      newWidth = Math.max(minWidth, resizeData.startWidth + deltaX);
+      newHeight = Math.max(minHeight, resizeData.startHeight + deltaY);
+      break;
+      
+    case 'bottom-left':
+      const widthChangeBL = Math.max(-resizeData.startWidth + minWidth, Math.min(resizeData.startWidth - minWidth, deltaX));
+      newWidth = resizeData.startWidth - widthChangeBL;
+      newHeight = Math.max(minHeight, resizeData.startHeight + deltaY);
+      newLeft = resizeData.startLeft + widthChangeBL;
+      break;
+  }
+  
+  resizeData.card.style.width = newWidth + 'px';
+  resizeData.card.style.height = newHeight + 'px';
+  resizeData.card.style.left = newLeft + 'px';
+  resizeData.card.style.top = newTop + 'px';
+  
+  const chart = charts[resizeData.chartId];
+  if (chart && chart.instance) {
+    setTimeout(() => {
+      chart.instance.resize();
+      chart.instance.update();
+    }, 0);
+  }
+}
+
+function stopResize() {
+  if (!isResizing || !resizeData) return;
+  
+  resizeData.card.classList.remove('resizing');
+  
+  if (isTouchDevice) {
+    const overlay = document.getElementById('resizeOverlay');
+    if (overlay) overlay.style.display = 'none';
+  }
+  
+  saveChartPosition(resizeData.chartId, {
+    width: resizeData.card.style.width,
+    height: resizeData.card.style.height,
+    left: resizeData.card.style.left,
+    top: resizeData.card.style.top
+  });
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  isResizing = false;
+  resizeData = null;
+}
+
+function saveChartPosition(chartId, position) {
+  if (!charts[chartId]) return;
+  
+  charts[chartId].position = position;
+  chartPositions[chartId] = position;
+}
+
+// ==================== ГРАФИКИ ====================
+
+function setupAutoRefresh(chartId, intervalMs) {
+  if (autoRefreshTimers[chartId]) {
+    clearInterval(autoRefreshTimers[chartId]);
+  }
+  
+  if (intervalMs > 0) {
+    autoRefreshTimers[chartId] = setInterval(function() {
+      refreshSingleChart(chartId);
+    }, intervalMs);
+  }
+}
+
+function showEmptyDashboard(pageId) {
+  const dashboard = document.getElementById('dashboard_' + pageId);
+  if (!dashboard) return;
+  
+  dashboard.innerHTML = `
+    <div class="empty-dashboard">
+      <div class="empty-icon">
+        <i class="fas fa-chart-network"></i>
+      </div>
+      <h3>No Charts Yet</h3>
+      <p>Add your first chart to this page to start visualizing data.</p>
+      <button class="btn btn-primary" onclick="showAddChartModal()" style="margin-top: 20px;">
+        <i class="fas fa-plus"></i> Add First Chart
+      </button>
+    </div>
+  `;
+}
+
+function showLoading() {
+  const dashboardPages = document.getElementById('dashboardPages');
+  if (dashboardPages) {
+    dashboardPages.innerHTML = `
+      <div class="empty-dashboard">
+        <div class="loading">
+          <div class="spinner"></div>
+        </div>
+        <h3>Loading Dashboard</h3>
+        <p>Please wait while we load your charts</p>
+      </div>
+    `;
+  }
+}
+
+function hideLoading() {
+  const loadingElement = document.querySelector('.empty-dashboard');
+  if (loadingElement) {
+    loadingElement.remove();
+  }
+}
+
+function createChartCard(chartId, title, type, pageId, position = null) {
+  const dashboard = document.getElementById('dashboard_' + pageId);
+  if (!dashboard) {
+    console.error(`Dashboard not found for page ${pageId}`);
+    return null;
+  }
+  
+  const emptyState = dashboard.querySelector('.empty-dashboard');
+  if (emptyState) emptyState.remove();
+  
+  let existingCard = document.getElementById('card_' + chartId);
+  if (existingCard) {
+    console.log(`Card already exists for chart ${chartId}, updating...`);
+    
+    const titleSpan = existingCard.querySelector('.chart-title-text');
+    if (titleSpan) titleSpan.textContent = title;
+    
+    const typeBadge = existingCard.querySelector('.chart-title span');
+    if (typeBadge) {
+      typeBadge.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+    }
+    
+    return existingCard;
+  }
+  
+  const card = document.createElement('div');
+  card.className = 'chart-card';
+  card.id = 'card_' + chartId;
+  card.dataset.chartId = chartId;
+  card.dataset.pageId = pageId;
+  
+  if (position && !isMobileView) {
+    card.style.width = position.width || '400px';
+    card.style.height = position.height || '400px';
+    card.style.left = position.left || '20px';
+    card.style.top = position.top || '20px';
+  } else {
+    card.style.width = '400px';
+    card.style.height = '400px';
+    card.style.left = '20px';
+    card.style.top = '20px';
+  }
+  
+  if (window.innerWidth <= 768) {
+    card.style.position = 'relative';
+    card.style.width = '100%';
+    card.style.height = '400px';
+    card.style.left = '0';
+    card.style.top = '0';
+    card.style.marginBottom = '20px';
+  } else {
+    card.style.position = 'absolute';
+    card.style.marginBottom = '0';
+  }
+  
+  const typeIcons = {
+    pie: 'fas fa-chart-pie',
+    doughnut: 'fas fa-chart-pie',
+    radar: 'fas fa-chart-radar'
+  };
+  
+  card.innerHTML = `
+    <div class="chart-header">
+      <div class="chart-title">
+        <i class="${typeIcons[type] || 'fas fa-chart-pie'}"></i>
+        <span class="chart-title-text">${title}</span>
+        <span style="font-size: 11px; background: rgba(0, 0, 0, 0.05); padding: 3px 10px; border-radius: 20px; color: var(--text-secondary); font-weight: 600;">
+          ${type.charAt(0).toUpperCase() + type.slice(1)}
+        </span>
+      </div>
+      <div class="chart-actions">
+        <button class="icon-btn" onclick="toggleFullscreen('${chartId}')" title="Fullscreen">
+          <i class="fas fa-expand"></i>
+        </button>
+        <button class="icon-btn" onclick="editChart('${chartId}')" title="Settings">
+          <i class="fas fa-cog"></i>
+        </button>
+        <button class="icon-btn" onclick="refreshSingleChart('${chartId}')" title="Refresh">
+          <i class="fas fa-redo"></i>
+        </button>
+        <button class="icon-btn" onclick="deleteChart('${chartId}')" title="Delete">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </div>
+    <div class="chart-body">
+      <canvas id="${chartId}"></canvas>
+      <div class="loading" style="display: block;">
+        <div class="spinner"></div>
+      </div>
+    </div>
+    <div class="chart-footer">
+      <div>
+        <i class="fas fa-clock"></i> Loading...
+      </div>
+      <div>
+        <i class="fas fa-chart-${type}"></i> ${type.charAt(0).toUpperCase() + type.slice(1)}
+      </div>
+    </div>
+    
+    <!-- Ручки для изменения размера -->
+    <div class="resize-handle resize-top"></div>
+    <div class="resize-handle resize-bottom"></div>
+    <div class="resize-handle resize-left"></div>
+    <div class="resize-handle resize-right"></div>
+    <div class="resize-handle resize-top-left"></div>
+    <div class="resize-handle resize-top-right"></div>
+    <div class="resize-handle resize-bottom-left"></div>
+    <div class="resize-handle resize-bottom-right"></div>
+  `;
+  
+  dashboard.appendChild(card);
+  
+  console.log(`Card created for chart ${chartId}`);
+  return card;
+}
+
+function loadChartFromSheet(chartId, title, type, sheetUrl, sheetName, range, savedSettings = null, savedFilters = null, labelsColumn = null, dataColumns = null) {
+  console.log(`Loading chart from sheet: ${chartId}`);
+  
+  const card = document.getElementById('card_' + chartId);
+  if (!card) {
+    console.error(`Card not found for chart: ${chartId}`);
+    return;
+  }
+  
+  const loading = card.querySelector('.loading');
+  const footer = card.querySelector('.chart-footer');
+  
+  const spreadsheetId = extractSheetId(sheetUrl);
+  if (!spreadsheetId) {
+    if (loading) loading.style.display = 'none';
+    if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Invalid Google Sheet URL';
+    console.error('Invalid Google Sheet URL:', sheetUrl);
+    return;
+  }
+  
+  if (footer) footer.innerHTML = '<i class="fas fa-sync-alt fa-spin"></i> Loading data...';
+  
+  try {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        console.log(`Data loaded for chart ${chartId}:`, result.success ? 'Success' : 'Failed');
+        
+        if (loading) loading.style.display = 'none';
+        
+        if (result && result.success) {
+          const processedData = processSheetData(result.data, type, savedFilters, labelsColumn, dataColumns);
+          createChartInstance(chartId, title, type, processedData, result, savedSettings);
+          
+          const defaultSettings = {
+            showGrid: true,
+            showLegend: true,
+            animationSpeed: 1000,
+            pointStyle: 'circle',
+            opacity: 20,
+            fontSize: 14,
+            gradientFill: false,
+            responsive: true
+          };
+          
+          if (!charts[chartId]) {
+            charts[chartId] = {};
+          }
+          
+          charts[chartId].instance = window[chartId + '_chart'];
+          charts[chartId].title = title;
+          charts[chartId].type = type;
+          charts[chartId].pageId = card.dataset.pageId;
+          charts[chartId].position = chartPositions[chartId] || {
+            width: '400px',
+            height: '400px',
+            left: '20px',
+            top: '20px'
+          };
+          charts[chartId].dataSource = {
+            url: sheetUrl,
+            sheet: sheetName,
+            range: range,
+            spreadsheetId: spreadsheetId,
+            lastUpdated: new Date().toISOString(),
+            labelsColumn: labelsColumn,
+            dataColumns: dataColumns
+          };
+          charts[chartId].settings = savedSettings || defaultSettings;
+          charts[chartId].metadata = {
+            rows: result.rows,
+            columns: result.columns,
+            sheetName: result.sheetName,
+            range: result.range,
+            lastUpdated: result.lastUpdated,
+            rawData: result.data
+          };
+          charts[chartId].filters = savedFilters || { aggregation: 'none' };
+          
+          if (savedFilters) {
+            chartFilters[chartId] = savedFilters;
+          }
+          
+          updateChartFooter(chartId, result);
+          console.log(`Chart ${chartId} loaded successfully`);
+          
+          // Добавляем ID графика на страницу
+          const page = pages.find(p => p.id === card.dataset.pageId);
+          if (page) {
+            if (!page.charts) page.charts = [];
+            if (!page.charts.includes(chartId)) {
+              page.charts.push(chartId);
+            }
+          }
+          
+          setTimeout(() => {
+            saveDashboard();
+          }, 500);
+          
+        } else {
+          if (loading) loading.style.display = 'none';
+          if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Failed to load data';
+          console.error('Failed to load data for chart:', chartId, result);
+        }
+      })
+      .withFailureHandler(function(error) {
+        if (loading) loading.style.display = 'none';
+        if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Connection error';
+        console.error('Error loading data for chart:', chartId, error);
+      })
+      .getSheetData(spreadsheetId, sheetName, range);
+  } catch (error) {
+    if (loading) loading.style.display = 'none';
+    if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error loading data';
+    console.error('Error in loadChartFromSheet for chart:', chartId, error);
+  }
+}
+
+function createChartInstance(chartId, title, type, data, metadata = {}, savedSettings = null) {
+  const canvas = document.getElementById(chartId);
+  if (!canvas) {
+    console.error(`Canvas not found for chart ${chartId}`);
+    return null;
+  }
+  
+  const ctx = canvas.getContext('2d');
+  
+  if (window[chartId + '_chart']) {
+    window[chartId + '_chart'].destroy();
+  }
+  
+  const settings = savedSettings || {
+    showGrid: true,
+    showLegend: true,
+    animationSpeed: 1000,
+    pointStyle: 'circle',
+    opacity: 20,
+    fontSize: 14,
+    gradientFill: false,
+    responsive: true
+  };
+  
+  const config = {
+    type: type,
+    data: data,
+    options: {
+      responsive: settings.responsive !== false,
+      maintainAspectRatio: false,
+      animation: {
+        duration: settings.animationSpeed || 1000,
+        easing: 'easeInOutQuart'
+      },
+      plugins: {
+        legend: {
+          display: settings.showLegend !== false,
+          position: window.innerWidth < 768 ? 'bottom' : 'top',
+          labels: {
+            padding: 20,
+            usePointStyle: true,
+            font: {
+              size: (settings.fontSize || 14) - 2,
+              family: "'Inter', sans-serif",
+              color: '#000000'
+            }
+          }
+        },
+        title: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          titleColor: '#000000',
+          bodyColor: 'rgba(0, 0, 0, 0.7)',
+          borderColor: 'rgba(0, 0, 0, 0.1)',
+          borderWidth: 1,
+          cornerRadius: 8,
+          padding: 12,
+          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)'
+        }
+      },
+      scales: type !== 'pie' && type !== 'doughnut' ? {
+        x: {
+          grid: {
+            display: settings.showGrid !== false,
+            color: 'rgba(0, 0, 0, 0.1)',
+            drawBorder: false
+          },
+          ticks: {
+            font: {
+              family: "'Inter', sans-serif"
+            },
+            color: 'rgba(0, 0, 0, 0.7)'
+          }
+        },
+        y: {
+          grid: {
+            display: settings.showGrid !== false,
+            color: 'rgba(0, 0, 0, 0.1)',
+            drawBorder: false
+          },
+          ticks: {
+            font: {
+              family: "'Inter', sans-serif"
+            },
+            color: 'rgba(0, 0, 0, 0.7)'
+          },
+          beginAtZero: true
+        }
+      } : {},
+      elements: {
+        point: {
+          radius: window.innerWidth < 768 ? 4 : 6,
+          hoverRadius: window.innerWidth < 768 ? 8 : 10,
+          backgroundColor: '#ffffff',
+          borderWidth: 2,
+          pointStyle: settings.pointStyle || 'circle'
+        }
+      }
+    }
+  };
+  
+  if (type === 'pie' || type === 'doughnut') {
+    config.options.plugins.legend.position = window.innerWidth < 768 ? 'bottom' : 'right';
+  }
+  
+  window[chartId + '_chart'] = new Chart(ctx, config);
+  
+  setTimeout(() => {
+    if (window[chartId + '_chart']) {
+      window[chartId + '_chart'].resize();
+      window[chartId + '_chart'].update();
+    }
+  }, 100);
+  
+  return window[chartId + '_chart'];
+}
+
+function processSheetData(data, type, filters = {}, labelsColumn = null, dataColumns = null) {
+  console.log('Processing sheet data');
+  
+  if (!data || data.length === 0 || !Array.isArray(data)) {
+    return createEmptyChartData(type);
+  }
+  
+  const headers = data[0] || [];
+  let rows = data.slice(1);
+  
+  if (rows.length === 0) {
+    return createEmptyChartData(type);
+  }
+  
+  if (globalTimeFilter) {
+    rows = applyTimeFilterToData(rows, globalTimeFilter, headers);
+  }
+  
+  if (filters) {
+    rows = applyFiltersToData(rows, filters, headers);
+  }
+  
+  if (filters && filters.aggregation && filters.aggregation !== 'none') {
+    rows = applyAggregation(rows, filters.aggregation, headers);
+  }
+  
+  let labelIndex = 0;
+  let dataIndices = [];
+  
+  if (labelsColumn) {
+    labelIndex = parseColumnIndex(labelsColumn);
+    if (labelIndex >= headers.length) {
+      labelIndex = 0;
+    }
+  }
+  
+  if (dataColumns) {
+    const columns = dataColumns.split(',').map(col => col.trim());
+    dataIndices = columns.map(parseColumnIndex).filter(index => index < headers.length);
+  } else {
+    for (let i = 0; i < headers.length; i++) {
+      if (i !== labelIndex) {
+        dataIndices.push(i);
+      }
+    }
+  }
+  
+  if (dataIndices.length === 0 && headers.length > 1) {
+    dataIndices = [1];
+  }
+  
+  if (type === 'pie' || type === 'doughnut') {
+    const labels = rows.map(row => {
+      const value = row[labelIndex];
+      return value !== undefined && value !== null ? String(value) : '';
+    }).filter(label => label !== '');
+    
+    const dataIndex = dataIndices.length > 0 ? dataIndices[0] : (labelIndex + 1 < headers.length ? labelIndex + 1 : labelIndex);
+    const values = rows.map(row => {
+      const value = row[dataIndex];
+      if (typeof value === 'number') return value;
+      if (typeof value === 'string') {
+        const parsed = parseFloat(value);
+        return isNaN(parsed) ? 0 : parsed;
+      }
+      return 0;
+    });
+    
+    const filteredLabels = [];
+    const filteredValues = [];
+    
+    for (let i = 0; i < labels.length; i++) {
+      if (labels[i] && values[i] !== undefined) {
+        filteredLabels.push(labels[i]);
+        filteredValues.push(values[i]);
+      }
+    }
+    
+    const maxItems = window.innerWidth < 768 ? 5 : 10;
+    const slicedLabels = filteredLabels.slice(0, maxItems);
+    const slicedValues = filteredValues.slice(0, maxItems);
+    
+    return {
+      labels: slicedLabels,
+      datasets: [{
+        data: slicedValues,
+        backgroundColor: colorPalette.slice(0, Math.min(slicedLabels.length, colorPalette.length)),
+        borderColor: 'white',
+        borderWidth: 2
+      }]
+    };
+  }
+  
+  if (type === 'radar') {
+    const labels = rows.map(row => {
+      const value = row[labelIndex];
+      return value !== undefined && value !== null ? String(value) : '';
+    }).filter(label => label !== '');
+    
+    const datasets = [];
+    
+  for (let i = 0; i < Math.min(dataIndices.length, window.innerWidth < 768 ? 4 : 6); i++) {
+      const dataIndex = dataIndices[i];
+      if (dataIndex >= headers.length) continue;
+      
+      const colorIndex = i % colorPalette.length;
+      const borderColor = colorPalette[colorIndex];
+      const header = headers[dataIndex] || `Series ${i + 1}`;
+      
+      const dataPoints = rows.map(row => {
+        const value = row[dataIndex];
+        if (typeof value === 'number') return value;
+        if (typeof value === 'string') {
+          const parsed = parseFloat(value);
+          return isNaN(parsed) ? 0 : parsed;
+        }
+        return 0;
+      });
+      
+      datasets.push({
+        label: header,
+        data: dataPoints,
+        borderColor: borderColor,
+        backgroundColor: borderColor + '20',
+        borderWidth: 2,
+        pointBackgroundColor: borderColor
+      });
+    }
+    
+    const maxItems = window.innerWidth < 768 ? 5 : 10;
+    const slicedLabels = labels.slice(0, maxItems);
+    
+    datasets.forEach(dataset => {
+      dataset.data = dataset.data.slice(0, maxItems);
+    });
+    
+    return {
+      labels: slicedLabels,
+      datasets: datasets
+    };
+  }
+  
+  return createEmptyChartData(type);
+}
+
+function parseColumnIndex(column) {
+  if (!column) return 0;
+  
+  if (/^[A-Z]+$/i.test(column)) {
+    let index = 0;
+    for (let i = 0; i < column.length; i++) {
+      index = index * 26 + (column.toUpperCase().charCodeAt(i) - 64);
+    }
+    return index - 1;
+  }
+  
+  const num = parseInt(column);
+  if (!isNaN(num)) {
+    return num - 1;
+  }
+  
+  return 0;
+}
+
+function applyTimeFilterToData(rows, timeFilter, headers) {
+  if (!timeFilter || rows.length === 0) return rows;
+  
+  let dateColumnIndex = 0;
+  for (let i = 0; i < headers.length; i++) {
+    if (headers[i].toLowerCase().includes('date') || headers[i].toLowerCase().includes('time')) {
+      dateColumnIndex = i;
+      break;
+    }
+  }
+  
+  const now = new Date();
+  let startDate = new Date();
+  
+  switch (timeFilter.type) {
+    case '1d':
+      startDate.setDate(now.getDate() - 1);
+      break;
+    case '7d':
+      startDate.setDate(now.getDate() - 7);
+      break;
+    case '1m':
+      startDate.setMonth(now.getMonth() - 1);
+      break;
+    case 'custom':
+      if (timeFilter.startDate && timeFilter.endDate) {
+        startDate = new Date(timeFilter.startDate);
+        const endDate = new Date(timeFilter.endDate);
+        endDate.setHours(23, 59, 59, 999);
+        
+        return rows.filter(row => {
+          const dateStr = row[dateColumnIndex];
+          if (!dateStr) return false;
+          
+          const rowDate = new Date(dateStr);
+          if (isNaN(rowDate.getTime())) return false;
+          
+          return rowDate >= startDate && rowDate <= endDate;
+        });
+      }
+      return rows;
+  }
+  
+  return rows.filter(row => {
+    const dateStr = row[dateColumnIndex];
+    if (!dateStr) return false;
+    
+    const rowDate = new Date(dateStr);
+    if (isNaN(rowDate.getTime())) return false;
+    
+    return rowDate >= startDate && rowDate <= now;
+  });
+}
+
+function createEmptyChartData(type) {
+  if (type === 'pie' || type === 'doughnut') {
+    return {
+      labels: ['No Data'],
+      datasets: [{
+        data: [1],
+        backgroundColor: ['#cccccc'],
+        borderColor: 'white',
+        borderWidth: 2
+      }]
+    };
+  }
+  
+  return {
+    labels: ['No Data'],
+    datasets: [{
+      label: 'No Data',
+      data: [0],
+      borderColor: '#cccccc',
+      backgroundColor: '#cccccc20',
+      borderWidth: 2
+    }]
+  };
+}
+
+function applyFiltersToData(rows, filters, headers) {
+  let filteredRows = [...rows];
+  
+  if (filters.dateFrom || filters.dateTo) {
+    filteredRows = filteredRows.filter(row => {
+      const dateStr = row[0];
+      if (!dateStr) return true;
+      
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return true;
+      
+      if (filters.dateFrom) {
+        const fromDate = new Date(filters.dateFrom);
+        if (date < fromDate) return false;
+      }
+      
+      if (filters.dateTo) {
+        const toDate = new Date(filters.dateTo);
+        toDate.setHours(23, 59, 59, 999);
+        if (date > toDate) return false;
+      }
+      
+      return true;
+    });
+  }
+  
+  if (filters.textFilter) {
+    const searchTerm = filters.textFilter.toLowerCase();
+    filteredRows = filteredRows.filter(row => {
+      return row.some(cell => 
+        String(cell).toLowerCase().includes(searchTerm)
+      );
+    });
+  }
+  
+  if (filters.valueMin !== undefined || filters.valueMax !== undefined) {
+    filteredRows = filteredRows.filter(row => {
+      for (let i = 1; i < row.length; i++) {
+        const value = parseFloat(row[i]);
+        if (!isNaN(value)) {
+          if (filters.valueMin !== undefined && value < filters.valueMin) {
+            return false;
+          }
+          if (filters.valueMax !== undefined && value > filters.valueMax) {
+            return false;
+          }
+        }
+      }
+      return true;
+    });
+  }
+  
+  return filteredRows;
+}
+
+function applyAggregation(rows, aggregationType, headers) {
+  if (rows.length === 0) return rows;
+  
+  const groups = {};
+  
+  rows.forEach(row => {
+    const groupKey = row[0] || 'Other';
+    if (!groups[groupKey]) {
+      groups[groupKey] = [];
+    }
+    groups[groupKey].push(row);
+  });
+  
+  const aggregatedRows = Object.keys(groups).map(groupKey => {
+    const groupRows = groups[groupKey];
+    const aggregatedRow = [groupKey];
+    
+    for (let colIndex = 1; colIndex < headers.length; colIndex++) {
+      const values = groupRows.map(row => parseFloat(row[colIndex]) || 0);
+      let aggregatedValue = 0;
+      
+      switch (aggregationType) {
+        case 'sum':
+          aggregatedValue = values.reduce((a, b) => a + b, 0);
+          break;
+        case 'average':
+          aggregatedValue = values.reduce((a, b) => a + b, 0) / values.length;
+          break;
+        case 'max':
+          aggregatedValue = Math.max(...values);
+          break;
+        case 'min':
+          aggregatedValue = Math.min(...values);
+          break;
+        case 'count':
+          aggregatedValue = values.length;
+          break;
+        default:
+          aggregatedValue = values[0] || 0;
+      }
+      
+      aggregatedRow.push(aggregatedValue);
+    }
+    
+    return aggregatedRow;
+  });
+  
+  return aggregatedRows;
+}
+
+function updateChartFooter(chartId, metadata) {
+  const card = document.getElementById('card_' + chartId);
+  if (!card) return;
+  
+  const footer = card.querySelector('.chart-footer');
+  if (!footer) return;
+  
+  const now = new Date();
+  const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  
+  footer.innerHTML = `
+    <div>
+      <i class="fas fa-check-circle" style="color: #10b981;"></i> 
+      Updated ${timeString}
+    </div>
+    <div>
+      <i class="fas fa-database"></i> ${metadata.rows} rows
+    </div>
+  `;
+}
+
+// ==================== МОДАЛЬНЫЕ ОКНА И ФОРМЫ ====================
+
+function showAddChartModal() {
+  const modal = document.getElementById('addChartModal');
+  const pageSelect = document.getElementById('chartPage');
+  
+  pageSelect.innerHTML = '';
+  pages.forEach(page => {
+    const option = document.createElement('option');
+    option.value = page.id;
+    option.textContent = page.name;
+    if (page.id === currentPageId) option.selected = true;
+    pageSelect.appendChild(option);
+  });
+  
+  modal.classList.add('active');
+  hideMobileMenu();
+}
+
+function addChart() {
+  const title = document.getElementById('chartTitle').value || 'New Chart';
+  const type = document.getElementById('chartType').value || 'pie';
+  const sheetUrl = document.getElementById('sheetUrl').value.trim();
+  const pageId = document.getElementById('chartPage').value;
+  
+  if (!sheetUrl) {
+    showNotification('Please enter Google Sheet URL', 'error');
+    return;
+  }
+  
+  const sheetName = document.getElementById('sheetName').value || 'Sheet1';
+  const range = document.getElementById('dataRange').value;
+  const labelsColumn = document.getElementById('labelsColumn').value;
+  const dataColumns = document.getElementById('dataColumns').value;
+  const autoRefreshMinutes = parseInt(document.getElementById('autoRefresh').value) || 0;
+  const autoRefreshMs = autoRefreshMinutes * 60000;
+  
+  const chartId = 'chart_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  
+  console.log(`Creating new chart: ${chartId}`, {
+    title, type, sheetUrl, pageId, sheetName, range,
+    labelsColumn, dataColumns, autoRefreshMs
+  });
+  
+  // Создаем карточку
+  createChartCard(chartId, title, type, pageId);
+  
+  // Добавляем ID графика на страницу
+  const page = pages.find(p => p.id === pageId);
+  if (page) {
+    if (!page.charts) page.charts = [];
+    page.charts.push(chartId);
+  }
+  
+  // Загружаем данные
+  loadChartFromSheet(chartId, title, type, sheetUrl, sheetName, range, null, null, labelsColumn, dataColumns);
+  
+  if (autoRefreshMs > 0) {
+    setupAutoRefresh(chartId, autoRefreshMs);
+  }
+  
+  hideModal('addChartModal');
+  
+  // Сохраняем дашборд
+  setTimeout(() => {
+    console.log('Auto-saving after chart creation');
+    saveDashboard();
+  }, 2000);
+  
+  showNotification('Chart added successfully!', 'success');
+}
+
+function hideModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.classList.remove('active');
+  }
+}
+
+function toggleSettings() {
+  const panel = document.getElementById('settingsPanel');
+  
+  panel.classList.toggle('active');
+  
+  if (panel.classList.contains('active')) {
+    if (currentChartId) {
+      loadChartSettings();
+      loadConditionalFormatting();
+    }
+  }
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.settings-content').forEach(tab => {
+    tab.style.display = 'none';
+  });
+  
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  
+  const tabElement = document.getElementById(tabName + 'Settings');
+  if (tabElement) tabElement.style.display = 'block';
+  
+  if (event && event.target) {
+    event.target.classList.add('active');
+  }
+}
+
+function selectChartType(type) {
+  document.querySelectorAll('.chart-type').forEach(t => t.classList.remove('active'));
+  if (event && event.target) {
+    event.target.closest('.chart-type').classList.add('active');
+  }
+}
+
+function selectChartFilter(filterType) {
+  document.querySelectorAll('.chart-filter-option').forEach(opt => {
+    opt.classList.remove('active');
+  });
+  if (event && event.target) {
+    event.target.closest('.chart-filter-option').classList.add('active');
+    loadFilterContent(filterType);
+  }
+}
+
+function loadFilterContent(filterType) {
+  const container = document.getElementById('filterContent');
+  let html = '';
+  
+  switch (filterType) {
+    case 'date':
+      html = `
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-calendar-alt"></i> Date Range Filter</label>
+          <div class="form-row">
+            <div class="form-group">
+              <label style="font-size: 12px; color: var(--text-tertiary);">From Date</label>
+              <input type="date" class="form-control" id="chartDateFrom">
+            </div>
+            <div class="form-group">
+              <label style="font-size: 12px; color: var(--text-tertiary);">To Date</label>
+              <input type="date" class="form-control" id="chartDateTo">
+            </div>
+          </div>
+        </div>
+      `;
+      break;
+      
+    case 'value':
+      html = `
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-sort-numeric-down"></i> Value Filter</label>
+          <div class="form-row">
+            <div class="form-group">
+              <label style="font-size: 12px; color: var(--text-tertiary);">Min Value</label>
+              <input type="number" class="form-control" id="chartValueMin" placeholder="Minimum">
+            </div>
+            <div class="form-group">
+              <label style="font-size: 12px; color: var(--text-tertiary);">Max Value</label>
+              <input type="number" class="form-control" id="chartValueMax" placeholder="Maximum">
+            </div>
+          </div>
+        </div>
+      `;
+      break;
+      
+    case 'text':
+      html = `
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-search"></i> Text Filter</label>
+          <input type="text" class="form-control" id="chartTextFilter" placeholder="Filter by text...">
+        </div>
+      `;
+      break;
+      
+    case 'aggregation':
+      html = `
+        <div class="form-group">
+          <label class="form-label"><i class="fas fa-calculator"></i> Data Aggregation</label>
+          <select class="form-control" id="chartAggregation">
+            <option value="none">No Aggregation</option>
+            <option value="sum">Sum</option>
+            <option value="average">Average</option>
+            <option value="max">Maximum</option>
+            <option value="min">Minimum</option>
+            <option value="count">Count</option>
+          </select>
+        </div>
+      `;
+      break;
+  }
+  
+  if (container) container.innerHTML = html;
+}
+
+function applyTimeFilter(type) {
+  document.querySelectorAll('.time-filter-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  if (event && event.target) {
+    event.target.classList.add('active');
+  }
+  
+  globalTimeFilter = { type: type };
+  
+  updateAllChartsOnCurrentPage();
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  showNotification(`Time filter applied: ${type === '1d' ? '1 Day' : type === '7d' ? '7 Days' : 'Month'}`, 'success');
+  hideTimeFilter();
+}
+
+function applyCustomDateRange() {
+  const dateFrom = document.getElementById('dateFrom').value;
+  const dateTo = document.getElementById('dateTo').value;
+  
+  if (!dateFrom || !dateTo) {
+    showNotification('Please select both start and end dates', 'warning');
+    return;
+  }
+  
+  globalTimeFilter = {
+    type: 'custom',
+    startDate: dateFrom,
+    endDate: dateTo
+  };
+  
+  document.querySelectorAll('.time-filter-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  
+  updateAllChartsOnCurrentPage();
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  showNotification(`Custom date range applied: ${dateFrom} to ${dateTo}`, 'success');
+  hideTimeFilter();
+}
+
+function clearTimeFilter() {
+  globalTimeFilter = null;
+  
+  document.querySelectorAll('.time-filter-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  
+  const dateFrom = document.getElementById('dateFrom');
+  const dateTo = document.getElementById('dateTo');
+  if (dateFrom) dateFrom.value = '';
+  if (dateTo) dateTo.value = '';
+  
+  updateAllChartsOnCurrentPage();
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  showNotification('Time filter cleared', 'info');
+  hideTimeFilter();
+}
+
+function updateAllChartsOnCurrentPage() {
+  const page = pages.find(p => p.id === currentPageId);
+  if (!page || !page.charts) return;
+  
+  page.charts.forEach(chartId => {
+    const chart = charts[chartId];
+    if (chart && chart.metadata && chart.metadata.rawData) {
+      const newData = processSheetData(
+        chart.metadata.rawData,
+        chart.type,
+        chart.filters,
+        chart.dataSource.labelsColumn,
+        chart.dataSource.dataColumns
+      );
+      
+      if (chart.instance) {
+        chart.instance.data = newData;
+        chart.instance.update();
+      }
+    } else if (chart && chart.dataSource && chart.dataSource.url) {
+      refreshSingleChart(chartId);
+    }
+  });
+}
+
+function toggleFullscreen(chartId) {
+  const card = document.getElementById('card_' + chartId);
+  if (!card) return;
+  
+  if (card.classList.contains('fullscreen')) {
+    exitFullscreen();
+  } else {
+    enterFullscreen(chartId);
+  }
+}
+
+function enterFullscreen(chartId) {
+  const card = document.getElementById('card_' + chartId);
+  const overlay = document.getElementById('fullscreenOverlay');
+  
+  if (!card) return;
+  
+  card.dataset.originalStyle = JSON.stringify({
+    width: card.style.width,
+    height: card.style.height,
+    left: card.style.left,
+    top: card.style.top,
+    position: card.style.position,
+    marginBottom: card.style.marginBottom
+  });
+  
+  if (overlay) overlay.classList.add('active');
+  document.body.appendChild(card);
+  card.classList.add('fullscreen');
+  
+  const chart = charts[chartId];
+  if (chart && chart.instance) {
+    setTimeout(() => {
+      chart.instance.resize();
+      chart.instance.update();
+    }, 100);
+  }
+}
+
+function exitFullscreen() {
+  const overlay = document.getElementById('fullscreenOverlay');
+  const fullscreenCard = document.querySelector('.chart-card.fullscreen');
+  
+  if (!fullscreenCard) return;
+  
+  const chartId = fullscreenCard.dataset.chartId;
+  const originalStyle = JSON.parse(fullscreenCard.dataset.originalStyle || '{}');
+  const pageId = fullscreenCard.dataset.pageId;
+  const dashboard = document.getElementById('dashboard_' + pageId);
+  
+  Object.keys(originalStyle).forEach(key => {
+    fullscreenCard.style[key] = originalStyle[key];
+  });
+  
+  if (dashboard) {
+    dashboard.appendChild(fullscreenCard);
+  }
+  
+  fullscreenCard.classList.remove('fullscreen');
+  if (overlay) overlay.classList.remove('active');
+  
+  const chart = charts[chartId];
+  if (chart && chart.instance) {
+    setTimeout(() => {
+      chart.instance.resize();
+      chart.instance.update();
+    }, 100);
+  }
+}
+
+function loadChartSettings() {
+  if (!currentChartId || !charts[currentChartId]) {
+    showNotification('Please select a chart first', 'warning');
+    return;
+  }
+  
+  const chart = charts[currentChartId];
+  
+  document.getElementById('settingTitle').value = chart.title;
+  
+  document.querySelectorAll('.chart-type').forEach(type => {
+    type.classList.remove('active');
+    if (type.getAttribute('onclick') && type.getAttribute('onclick').includes(`'${chart.type}'`)) {
+      type.classList.add('active');
+    }
+  });
+  
+  if (chart.dataSource) {
+    document.getElementById('settingSheetUrl').value = chart.dataSource.url || '';
+    document.getElementById('settingSheetName').value = chart.dataSource.sheet || 'Sheet1';
+    document.getElementById('settingDataRange').value = chart.dataSource.range || '';
+    document.getElementById('settingLabelsColumn').value = chart.dataSource.labelsColumn || '';
+    document.getElementById('settingDataColumns').value = chart.dataSource.dataColumns || '';
+    
+    const autoRefreshMs = chart.dataSource.autoRefresh || 0;
+    if (autoRefreshMs > 0) {
+      const minutes = Math.round(autoRefreshMs / 60000);
+      document.getElementById('settingRefreshValue').value = minutes;
+    }
+  }
+  
+  const settings = chart.settings;
+  document.getElementById('settingShowGrid').checked = settings.showGrid !== false;
+  document.getElementById('settingShowLegend').checked = settings.showLegend !== false;
+  document.getElementById('settingAnimationSpeed').value = settings.animationSpeed || 1000;
+  document.getElementById('animationSpeedValue').textContent = (settings.animationSpeed || 1000) + 'ms';
+  document.getElementById('settingPointStyle').value = settings.pointStyle || 'circle';
+  document.getElementById('settingOpacity').value = settings.opacity || 20;
+  document.getElementById('opacityValue').textContent = (settings.opacity || 20) + '%';
+  document.getElementById('settingFontSize').value = settings.fontSize || 14;
+  document.getElementById('settingGradientFill').checked = settings.gradientFill === true;
+  document.getElementById('settingResponsive').checked = settings.responsive !== false;
+}
+
+function loadConditionalFormatting() {
+  if (!currentChartId) return;
+  
+  const container = document.getElementById('conditionalFormattingContainer');
+  if (!container) return;
+  
+  container.innerHTML = '';
+  
+  if (!conditionalFormats[currentChartId] || conditionalFormats[currentChartId].length === 0) {
+    container.innerHTML = '<p style="color: var(--text-secondary); text-align: center;">No conditional formatting rules</p>';
+    return;
+  }
+  
+  conditionalFormats[currentChartId].forEach((rule, index) => {
+    const ruleElement = document.createElement('div');
+    ruleElement.className = 'conditional-format-item';
+    
+    ruleElement.innerHTML = `
+      <div class="conditional-format-header">
+        <div class="conditional-format-title">Rule ${index + 1}</div>
+        <button class="icon-btn" onclick="removeConditionalFormat(${index})" style="width: 30px; height: 30px;">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="conditional-format-body">
+        <div class="conditional-format-field">
+          <label>Column</label>
+          <input type="text" class="conditional-format-input" value="${rule.column || ''}" placeholder="Column name">
+        </div>
+        <div class="conditional-format-field">
+          <label>Condition</label>
+          <select class="conditional-format-input">
+            <option value=">" ${rule.condition === '>' ? 'selected' : ''}>Greater than</option>
+            <option value="<" ${rule.condition === '<' ? 'selected' : ''}>Less than</option>
+            <option value="=" ${rule.condition === '=' ? 'selected' : ''}>Equal to</option>
+            <option value=">=" ${rule.condition === '>=' ? 'selected' : ''}>Greater or equal</option>
+            <option value="<=" ${rule.condition === '<=' ? 'selected' : ''}>Less or equal</option>
+          </select>
+        </div>
+        <div class="conditional-format-field">
+          <label>Value</label>
+          <input type="number" class="conditional-format-input" value="${rule.value || ''}" placeholder="Threshold">
+        </div>
+        <div class="conditional-format-field">
+          <label>Color</label>
+          <input type="color" class="conditional-format-input" value="${rule.color || '#ff0000'}">
+        </div>
+      </div>
+    `;
+    
+    container.appendChild(ruleElement);
+  });
+}
+
+function addConditionalFormat() {
+  if (!currentChartId) return;
+  
+  if (!conditionalFormats[currentChartId]) {
+    conditionalFormats[currentChartId] = [];
+  }
+  
+  conditionalFormats[currentChartId].push({
+    column: '',
+    condition: '>',
+    value: 0,
+    color: '#ff0000'
+  });
+  
+  loadConditionalFormatting();
+}
+
+function removeConditionalFormat(index) {
+  if (!currentChartId || !conditionalFormats[currentChartId]) return;
+  
+  conditionalFormats[currentChartId].splice(index, 1);
+  loadConditionalFormatting();
+}
+
+function applyConditionalFormatting() {
+  if (!currentChartId || !charts[currentChartId]) return;
+  
+  const chart = charts[currentChartId];
+  const chartInstance = chart.instance;
+  
+  if (!chartInstance || !chartInstance.data) return;
+  
+  const rules = [];
+  document.querySelectorAll('.conditional-format-item').forEach(item => {
+    const inputs = item.querySelectorAll('.conditional-format-input');
+    if (inputs.length >= 4) {
+      rules.push({
+        column: inputs[0].value,
+        condition: inputs[1].value,
+        value: parseFloat(inputs[2].value) || 0,
+        color: inputs[3].value
+      });
+    }
+  });
+  
+  conditionalFormats[currentChartId] = rules;
+  
+  const newData = processSheetData(
+    chart.metadata.rawData,
+    chart.type,
+    chart.filters,
+    chart.dataSource.labelsColumn,
+    chart.dataSource.dataColumns
+  );
+  
+  chartInstance.data = newData;
+  chartInstance.update();
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  showNotification('Conditional formatting applied!', 'success');
+}
+
+function applyChartFilter() {
+  if (!currentChartId || !charts[currentChartId]) {
+    showNotification('Please select a chart first', 'warning');
+    return;
+  }
+  
+  const activeFilter = document.querySelector('.chart-filter-option.active');
+  if (!activeFilter) {
+    showNotification('Please select a filter type', 'warning');
+    return;
+  }
+  
+  const filterType = activeFilter.getAttribute('onclick').match(/'([^']+)'/)[1];
+  const chart = charts[currentChartId];
+  
+  let filterParams = {};
+  
+  switch (filterType) {
+    case 'date':
+      const dateFrom = document.getElementById('chartDateFrom')?.value;
+      const dateTo = document.getElementById('chartDateTo')?.value;
+      if (dateFrom) filterParams.dateFrom = dateFrom;
+      if (dateTo) filterParams.dateTo = dateTo;
+      break;
+      
+    case 'value':
+      const valueMin = document.getElementById('chartValueMin')?.value;
+      const valueMax = document.getElementById('chartValueMax')?.value;
+      if (valueMin) filterParams.valueMin = parseFloat(valueMin);
+      if (valueMax) filterParams.valueMax = parseFloat(valueMax);
+      break;
+      
+    case 'text':
+      const textFilter = document.getElementById('chartTextFilter')?.value;
+      if (textFilter) filterParams.textFilter = textFilter;
+      break;
+      
+    case 'aggregation':
+      const aggregation = document.getElementById('chartAggregation')?.value;
+      if (aggregation) filterParams.aggregation = aggregation;
+      break;
+  }
+  
+  if (!chartFilters[currentChartId]) {
+    chartFilters[currentChartId] = {};
+  }
+  
+  Object.assign(chartFilters[currentChartId], filterParams);
+  chart.filters = chartFilters[currentChartId];
+  
+  if (chart.metadata && chart.metadata.rawData) {
+    const newData = processSheetData(
+      chart.metadata.rawData, 
+      chart.type, 
+      chart.filters,
+      chart.dataSource.labelsColumn,
+      chart.dataSource.dataColumns
+    );
+    
+    if (chart.instance) {
+      chart.instance.data = newData;
+      chart.instance.update();
+    }
+    
+    setTimeout(() => {
+      saveDashboard();
+    }, 100);
+    
+    showNotification('Filter applied successfully!', 'success');
+  } else if (chart.dataSource && chart.dataSource.url) {
+    refreshSingleChart(currentChartId);
+  }
+}
+
+function clearChartFilter() {
+  if (!currentChartId || !charts[currentChartId]) return;
+  
+  const chart = charts[currentChartId];
+  chartFilters[currentChartId] = { aggregation: 'none' };
+  chart.filters = { aggregation: 'none' };
+  
+  if (chart.metadata && chart.metadata.rawData) {
+    const newData = processSheetData(
+      chart.metadata.rawData, 
+      chart.type, 
+      { aggregation: 'none' },
+      chart.dataSource.labelsColumn,
+      chart.dataSource.dataColumns
+    );
+    
+    if (chart.instance) {
+      chart.instance.data = newData;
+      chart.instance.update();
+    }
+  }
+  
+  document.querySelectorAll('.conditional-format-input').forEach(input => {
+    if (input.type !== 'color') input.value = '';
+  });
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  showNotification('Filter cleared!', 'success');
+}
+
+function editChart(chartId) {
+  currentChartId = chartId;
+  toggleSettings();
+}
+
+function deleteChart(chartId) {
+  if (!confirm('Are you sure you want to delete this chart?')) return;
+  
+  const chart = charts[chartId];
+  if (chart && chart.instance) {
+    chart.instance.destroy();
+  }
+  
+  if (autoRefreshTimers[chartId]) {
+    clearInterval(autoRefreshTimers[chartId]);
+    delete autoRefreshTimers[chartId];
+  }
+  
+  delete charts[chartId];
+  delete chartFilters[chartId];
+  delete conditionalFormats[chartId];
+  delete chartPositions[chartId];
+  
+  const card = document.getElementById('card_' + chartId);
+  if (card) card.remove();
+  
+  // Удаляем ID графика со всех страниц
+  pages.forEach(page => {
+    if (page.charts) {
+      page.charts = page.charts.filter(id => id !== chartId);
+      
+      const dashboard = document.getElementById('dashboard_' + page.id);
+      if (dashboard && dashboard.children.length === 0) {
+        showEmptyDashboard(page.id);
+      }
+    }
+  });
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 500);
+  
+  showNotification('Chart deleted', 'info');
+}
+
+function applyChartSettings() {
+  if (!currentChartId || !charts[currentChartId]) {
+    showNotification('No chart selected', 'warning');
+    return;
+  }
+  
+  const chart = charts[currentChartId];
+  const chartInstance = chart.instance;
+  
+  const newTitle = document.getElementById('settingTitle').value;
+  if (newTitle && newTitle !== chart.title) {
+    chart.title = newTitle;
+    
+    const card = document.getElementById('card_' + currentChartId);
+    if (card) {
+      const titleSpan = card.querySelector('.chart-title-text');
+      if (titleSpan) titleSpan.textContent = newTitle;
+    }
+  }
+  
+  const activeChartType = document.querySelector('.chart-type.active');
+  if (activeChartType) {
+    const typeText = activeChartType.textContent.trim().toLowerCase();
+    if (typeText.includes('pie')) chart.type = 'pie';
+    else if (typeText.includes('doughnut')) chart.type = 'doughnut';
+    else if (typeText.includes('radar')) chart.type = 'radar';
+  }
+  
+  chart.dataSource.labelsColumn = document.getElementById('settingLabelsColumn').value;
+  chart.dataSource.dataColumns = document.getElementById('settingDataColumns').value;
+  
+  const refreshValue = parseInt(document.getElementById('settingRefreshValue').value) || 0;
+  const refreshUnit = parseInt(document.getElementById('settingRefreshUnit').value) || 60000;
+  const autoRefreshMs = refreshValue * refreshUnit;
+  
+  chart.dataSource.autoRefresh = autoRefreshMs;
+  setupAutoRefresh(currentChartId, autoRefreshMs);
+  
+  chart.settings.showGrid = document.getElementById('settingShowGrid').checked;
+  chart.settings.showLegend = document.getElementById('settingShowLegend').checked;
+  chart.settings.animationSpeed = parseInt(document.getElementById('settingAnimationSpeed').value);
+  chart.settings.pointStyle = document.getElementById('settingPointStyle').value;
+  chart.settings.opacity = parseInt(document.getElementById('settingOpacity').value);
+  chart.settings.fontSize = parseInt(document.getElementById('settingFontSize').value);
+  chart.settings.gradientFill = document.getElementById('settingGradientFill').checked;
+  chart.settings.responsive = document.getElementById('settingResponsive').checked;
+  
+  if (chartInstance) {
+    if (chart.type !== 'pie' && chart.type !== 'doughnut') {
+      if (chartInstance.options.scales) {
+        chartInstance.options.scales.x.grid.display = chart.settings.showGrid;
+        chartInstance.options.scales.y.grid.display = chart.settings.showGrid;
+      }
+    }
+    
+    if (chartInstance.options.plugins.legend) {
+      chartInstance.options.plugins.legend.display = chart.settings.showLegend;
+      chartInstance.options.plugins.legend.position = window.innerWidth < 768 ? 'bottom' : 
+        (chart.type === 'pie' || chart.type === 'doughnut') ? 'right' : 'top';
+    }
+    
+    if (chartInstance.options.animation) {
+      chartInstance.options.animation.duration = chart.settings.animationSpeed;
+    }
+    
+    if (chartInstance.options.elements && chartInstance.options.elements.point) {
+      chartInstance.options.elements.point.pointStyle = chart.settings.pointStyle;
+      chartInstance.options.elements.point.radius = window.innerWidth < 768 ? 4 : 6;
+      chartInstance.options.elements.point.hoverRadius = window.innerWidth < 768 ? 8 : 10;
+    }
+    
+    if (chart.metadata && chart.metadata.rawData) {
+      const newData = processSheetData(
+        chart.metadata.rawData,
+        chart.type,
+        chart.filters,
+        chart.dataSource.labelsColumn,
+        chart.dataSource.dataColumns
+      );
+      chartInstance.data = newData;
+    }
+    
+    chartInstance.update();
+  }
+  
+  setTimeout(() => {
+    saveDashboard();
+  }, 100);
+  
+  showNotification('Chart settings applied successfully!', 'success');
+}
+
+function refreshChartData() {
+  if (!currentChartId || !charts[currentChartId]) {
+    showNotification('Please select a chart first', 'warning');
+    return;
+  }
+  
+  const chart = charts[currentChartId];
+  const dataSource = chart.dataSource;
+  
+  if (!dataSource || !dataSource.url) {
+    showNotification('No data source configured for this chart', 'warning');
+    return;
+  }
+  
+  refreshSingleChart(currentChartId);
+}
+
+function refreshSingleChart(chartId) {
+  const chart = charts[chartId];
+  if (!chart || !chart.dataSource) return;
+  
+  const dataSource = chart.dataSource;
+  const card = document.getElementById('card_' + chartId);
+  if (!card) return;
+  
+  const loading = card.querySelector('.loading');
+  const footer = card.querySelector('.chart-footer');
+  
+  if (loading) loading.style.display = 'block';
+  if (footer) footer.innerHTML = '<i class="fas fa-sync-alt fa-spin"></i> Refreshing data...';
+  
+  try {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (loading) loading.style.display = 'none';
+        
+        if (result && result.success) {
+          chart.metadata = {
+            rows: result.rows,
+            columns: result.columns,
+            sheetName: result.sheetName,
+            range: result.range,
+            lastUpdated: result.lastUpdated || new Date().toISOString(),
+            rawData: result.data
+          };
+          
+          const filters = chartFilters[chartId] || { aggregation: 'none' };
+          const newData = processSheetData(
+            result.data, 
+            chart.type, 
+            filters,
+            chart.dataSource.labelsColumn,
+            chart.dataSource.dataColumns
+          );
+          
+          if (chart.instance) {
+            chart.instance.data = newData;
+            chart.instance.update();
+          } else {
+            createChartInstance(chartId, chart.title, chart.type, newData, result, chart.settings);
+            charts[chartId].instance = window[chartId + '_chart'];
+          }
+          
+          updateChartFooter(chartId, result);
+          
+          setTimeout(() => {
+            saveDashboard();
+          }, 100);
+          
+          showNotification('Data refreshed successfully!', 'success');
+        } else {
+          if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Refresh failed';
+          console.error('Refresh failed:', result);
+        }
+      })
+      .withFailureHandler(function(error) {
+        if (loading) loading.style.display = 'none';
+        if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Refresh error';
+        console.error('Error refreshing data:', error);
+        showNotification('Error refreshing data: ' + error.message, 'error');
+      })
+      .getSheetData(dataSource.spreadsheetId, dataSource.sheet, dataSource.range);
+  } catch (error) {
+    if (loading) loading.style.display = 'none';
+    if (footer) footer.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error refreshing data';
+    console.error('Error in refreshSingleChart:', error);
+    showNotification('Error: ' + error.message, 'error');
+  }
+}
+
+function showNotification(message, type = 'info') {
+  const notification = document.createElement('div');
+  notification.className = `notification ${type}`;
+  notification.innerHTML = `
+    <i class="fas fa-${type === 'success' ? 'check-circle' : 
+                     type === 'error' ? 'exclamation-circle' : 
+                     type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+    <span style="white-space: pre-line;">${message}</span>
+    <button class="icon-btn" onclick="this.parentElement.remove()" style="margin-left: auto;">
+      <i class="fas fa-times"></i>
+    </button>
+  `;
+  
+  document.body.appendChild(notification);
+  
+  setTimeout(() => {
+    notification.style.opacity = '0';
+    notification.style.transform = 'translateX(100%)';
+    setTimeout(() => notification.remove(), 300);
+  }, 5000);
+}
+
+function extractSheetId(url) {
+  if (!url) return null;
+  
+  const cleanUrl = url.split('?')[0].split('#')[0];
+  
+  const patterns = [
+    /\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/,
+    /\/d\/([a-zA-Z0-9-_]+)\//,
+    /\/d\/([a-zA-Z0-9-_]+)$/
+  ];
+  
+  for (const pattern of patterns) {
+    const match = cleanUrl.match(pattern);
+    if (match && match[1]) {
+      return match[1];
+    }
+  }
+  
+  if (/^[a-zA-Z0-9-_]+$/.test(cleanUrl)) {
+    return cleanUrl;
+  }
+  
+  return null;
+}
+
+// Вспомогательные функции для управления временным фильтром
+function toggleTimeFilter() {
+  if (isTimeFilterOpen) {
+    hideTimeFilter();
+  } else {
+    showTimeFilter();
+  }
+}
+
+function showTimeFilter() {
+  const timeFilter = document.getElementById('timeFilter');
